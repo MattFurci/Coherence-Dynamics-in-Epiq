@@ -1,0 +1,30 @@
+&control
+    prefix='MgB2',
+    calculation='migdal_eliashberg',
+    read_dumped_gr=.true.,
+ &end
+ &electrons
+    theta=10.0,
+    efermi=7.5375,
+    ef_from_input=.false.,
+    thr_compute_k=100.0,
+ &end
+&phonons
+    nq1=6,
+    nq2=6,
+    nq3=4,
+  &end
+  &input_migdal
+    initialize='step',
+    gap_threshold=0.1,
+    sigma_me=0.010,
+    ME_Fermi_thickness=0.05,
+    mustar=0.16,
+    nmatsu=64,
+    nitermax=30,
+    alpha_mix_me=0.5,
+    gap_init=4.0,
+  &end
+nkfs
+60 60 30
+48

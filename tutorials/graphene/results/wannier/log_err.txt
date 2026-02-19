@@ -1,0 +1,10 @@
+mv: cannot stat 'graphene.scf.in': No such file or directory
+mv: cannot stat 'graphene.scf.out': No such file or directory
+mv: cannot stat 'graphene.bands.in': No such file or directory
+mv: cannot stat 'graphene.bands.out': No such file or directory
+mv: cannot stat '/home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf': No such file or directory
+mv: cannot stat 'graphene.nscf.in': No such file or directory
+mv: cannot stat 'graphene.nscf.out': No such file or directory
+cp: target '/home/babby/epiq_tutorial_test//tutorials/graphene/results/wannier': No such file or directory
+mv: cannot stat 'graphene.pw2wan.in': No such file or directory
+mv: cannot stat 'graphene.pw2wan.out': No such file or directory

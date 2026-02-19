@@ -1,0 +1,9 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     generate_kgrid.x
+relocations:
+  - { offsetInCU: 0x17B, offset: 0x17B, size: 0x8, addend: 0x0, symName: _kpoint_grid_nosym_, symObjAddr: 0x0, symBinAddr: 0x1000010F8, symSize: 0x1358 }
+  - { offsetInCU: 0x42, offset: 0x42, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x1D10, symBinAddr: 0x100002E08, symSize: 0x3C }
+  - { offsetInCU: 0xA0, offset: 0xA0, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x1358, symBinAddr: 0x100002450, symSize: 0x9B8 }
+  - { offsetInCU: 0x1CC, offset: 0x1CC, size: 0x8, addend: 0x0, symName: _kpoint_grid_nosym_, symObjAddr: 0x0, symBinAddr: 0x1000010F8, symSize: 0x1358 }
+...

@@ -1,0 +1,50 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '../bin/isotropic_ME.x'
+relocations:
+  - { offsetInCU: 0x194, offset: 0x194, size: 0x8, addend: 0x0, symName: _write_gap_, symObjAddr: 0x0, symBinAddr: 0x1000034A0, symSize: 0x5EC }
+  - { offsetInCU: 0x52, offset: 0x52, size: 0x8, addend: 0x0, symName: _read_a2f_, symObjAddr: 0x33CC, symBinAddr: 0x10000686C, symSize: 0x2B10 }
+  - { offsetInCU: 0x2D4, offset: 0x2D4, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x6560, symBinAddr: 0x100009A00, symSize: 0xC448 }
+  - { offsetInCU: 0x631, offset: 0x631, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x129A8, symBinAddr: 0x100015E48, symSize: 0x3C }
+  - { offsetInCU: 0x8E7, offset: 0x8E7, size: 0x8, addend: 0x0, symName: _write_summary_, symObjAddr: 0x5EDC, symBinAddr: 0x10000937C, symSize: 0x684 }
+  - { offsetInCU: 0xA22, offset: 0xA22, size: 0x8, addend: 0x0, symName: _init_gap_step_, symObjAddr: 0x2A50, symBinAddr: 0x100005EF0, symSize: 0x97C }
+  - { offsetInCU: 0xAF1, offset: 0xAF1, size: 0x8, addend: 0x0, symName: _init_gap_random_, symObjAddr: 0x193C, symBinAddr: 0x100004DDC, symSize: 0x1114 }
+  - { offsetInCU: 0xC2C, offset: 0xC2C, size: 0x8, addend: 0x0, symName: _calculate_lambdaep_, symObjAddr: 0x5EC, symBinAddr: 0x100003A8C, symSize: 0x1350 }
+  - { offsetInCU: 0xDAD, offset: 0xDAD, size: 0x8, addend: 0x0, symName: _write_gap_, symObjAddr: 0x0, symBinAddr: 0x1000034A0, symSize: 0x5EC }
+  - { offsetInCU: 0x16F, offset: 0x1018, size: 0x8, addend: 0x0, symName: ___io_var_MOD___copy_io_var_Timing_data, symObjAddr: 0x0, symBinAddr: 0x100015E84, symSize: 0x4C }
+  - { offsetInCU: 0xC8, offset: 0xF71, size: 0x8, addend: 0x0, symName: ___io_var_MOD___def_init_io_var_Timing_data, symObjAddr: 0x83C8, symBinAddr: 0x100034540, symSize: 0x0 }
+  - { offsetInCU: 0x144, offset: 0xFED, size: 0x8, addend: 0x0, symName: ___io_var_MOD___vtab_io_var_Timing_data, symObjAddr: 0x3F38, symBinAddr: 0x100024000, symSize: 0x0 }
+  - { offsetInCU: 0x138, offset: 0xFE1, size: 0x8, addend: 0x0, symName: ___io_var_MOD_clocks, symObjAddr: 0x8420, symBinAddr: 0x100034598, symSize: 0x0 }
+  - { offsetInCU: 0x154, offset: 0xFFD, size: 0x8, addend: 0x0, symName: ___io_var_MOD_err_str, symObjAddr: 0xA680, symBinAddr: 0x1000367F8, symSize: 0x0 }
+  - { offsetInCU: 0x168, offset: 0x1011, size: 0x8, addend: 0x0, symName: ___io_var_MOD_exst, symObjAddr: 0xAA68, symBinAddr: 0x100036BE0, symSize: 0x0 }
+  - { offsetInCU: 0x188, offset: 0x1031, size: 0x8, addend: 0x0, symName: ___io_var_MOD_file_in, symObjAddr: 0xAA6C, symBinAddr: 0x100036BE4, symSize: 0x0 }
+  - { offsetInCU: 0x19C, offset: 0x1045, size: 0x8, addend: 0x0, symName: ___io_var_MOD_info, symObjAddr: 0xAA8C, symBinAddr: 0x100036C04, symSize: 0x0 }
+  - { offsetInCU: 0x1C6, offset: 0x106F, size: 0x8, addend: 0x0, symName: ___io_var_MOD_input_p_unit, symObjAddr: 0xAA90, symBinAddr: 0x100036C08, symSize: 0x0 }
+  - { offsetInCU: 0x1D8, offset: 0x1081, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_level, symObjAddr: 0x3F70, symBinAddr: 0x100024038, symSize: 0x0 }
+  - { offsetInCU: 0x1E8, offset: 0x1091, size: 0x8, addend: 0x0, symName: ___io_var_MOD_ios, symObjAddr: 0xAA94, symBinAddr: 0x100036C0C, symSize: 0x0 }
+  - { offsetInCU: 0x208, offset: 0x10B1, size: 0x8, addend: 0x0, symName: ___io_var_MOD_nnames, symObjAddr: 0xAA98, symBinAddr: 0x100036C10, symSize: 0x0 }
+  - { offsetInCU: 0x232, offset: 0x10DB, size: 0x8, addend: 0x0, symName: ___io_var_MOD_post_proc_flag, symObjAddr: 0xAA9C, symBinAddr: 0x100036C14, symSize: 0x0 }
+  - { offsetInCU: 0x240, offset: 0x10E9, size: 0x8, addend: 0x0, symName: ___io_var_MOD_seedname, symObjAddr: 0xAAA0, symBinAddr: 0x100036C18, symSize: 0x0 }
+  - { offsetInCU: 0x256, offset: 0x10FF, size: 0x8, addend: 0x0, symName: ___io_var_MOD_stdout, symObjAddr: 0xAAD4, symBinAddr: 0x100036C4C, symSize: 0x0 }
+  - { offsetInCU: 0x272, offset: 0x111B, size: 0x8, addend: 0x0, symName: ___io_var_MOD_tmp_dir, symObjAddr: 0xAAD8, symBinAddr: 0x100036C50, symSize: 0x0 }
+  - { offsetInCU: 0x2AA, offset: 0x1153, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_stopwatch, symObjAddr: 0x34A8, symBinAddr: 0x10001932C, symSize: 0xA90 }
+  - { offsetInCU: 0x31E, offset: 0x11C7, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_print_timings, symObjAddr: 0x2F50, symBinAddr: 0x100018DD4, symSize: 0x558 }
+  - { offsetInCU: 0x34A, offset: 0x11F3, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_get_seedname, symObjAddr: 0x2D48, symBinAddr: 0x100018BCC, symSize: 0x208 }
+  - { offsetInCU: 0x3D5, offset: 0x127E, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_error, symObjAddr: 0x2BB8, symBinAddr: 0x100018A3C, symSize: 0x190 }
+  - { offsetInCU: 0x410, offset: 0x12B9, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_date, symObjAddr: 0x28CC, symBinAddr: 0x100018750, symSize: 0x2EC }
+  - { offsetInCU: 0x469, offset: 0x1312, size: 0x8, addend: 0x0, symName: _months.4, symObjAddr: 0x3F78, symBinAddr: 0x100024040, symSize: 0x0 }
+  - { offsetInCU: 0x494, offset: 0x133D, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_time, symObjAddr: 0x2818, symBinAddr: 0x10001869C, symSize: 0xB4 }
+  - { offsetInCU: 0x4A1, offset: 0x134A, size: 0x8, addend: 0x0, symName: _first.7, symObjAddr: 0x3F74, symBinAddr: 0x10002403C, symSize: 0x0 }
+  - { offsetInCU: 0x4B4, offset: 0x135D, size: 0x8, addend: 0x0, symName: _t0.6, symObjAddr: 0x1B070, symBinAddr: 0x100034520, symSize: 0x0 }
+  - { offsetInCU: 0x509, offset: 0x13B2, size: 0x8, addend: 0x0, symName: ___io_var_MOD_io_file_unit, symObjAddr: 0x2744, symBinAddr: 0x1000185C8, symSize: 0xD4 }
+  - { offsetInCU: 0x547, offset: 0x13F0, size: 0x8, addend: 0x0, symName: ___io_var_MOD_error, symObjAddr: 0x2378, symBinAddr: 0x1000181FC, symSize: 0x3CC }
+  - { offsetInCU: 0x5CB, offset: 0x1474, size: 0x8, addend: 0x0, symName: ___io_var_MOD_warning, symObjAddr: 0x1E5C, symBinAddr: 0x100017CE0, symSize: 0x51C }
+  - { offsetInCU: 0x655, offset: 0x14FE, size: 0x8, addend: 0x0, symName: ___io_var_MOD_collect_file, symObjAddr: 0x1880, symBinAddr: 0x100017704, symSize: 0x5DC }
+  - { offsetInCU: 0x6BB, offset: 0x1564, size: 0x8, addend: 0x0, symName: _aline.12, symObjAddr: 0xABF0, symBinAddr: 0x1000240A0, symSize: 0x0 }
+  - { offsetInCU: 0x7A9, offset: 0x1652, size: 0x8, addend: 0x0, symName: ___io_var_MOD_delete_file, symObjAddr: 0x15E0, symBinAddr: 0x100017464, symSize: 0x2A0 }
+  - { offsetInCU: 0x80E, offset: 0x16B7, size: 0x8, addend: 0x0, symName: ___io_var_MOD_print_diff_start_param, symObjAddr: 0xA60, symBinAddr: 0x1000168E4, symSize: 0xB80 }
+  - { offsetInCU: 0x936, offset: 0x17DF, size: 0x8, addend: 0x0, symName: ___io_var_MOD_str_to_upper, symObjAddr: 0x69C, symBinAddr: 0x100016520, symSize: 0x3C4 }
+  - { offsetInCU: 0x9B7, offset: 0x1860, size: 0x8, addend: 0x0, symName: ___io_var_MOD_str_to_lower, symObjAddr: 0x2D8, symBinAddr: 0x10001615C, symSize: 0x3C4 }
+  - { offsetInCU: 0xA32, offset: 0x18DB, size: 0x8, addend: 0x0, symName: ___io_var_MOD_open_file, symObjAddr: 0x4C, symBinAddr: 0x100015ED0, symSize: 0x28C }
+  - { offsetInCU: 0xAA3, offset: 0x194C, size: 0x8, addend: 0x0, symName: ___io_var_MOD___copy_io_var_Timing_data, symObjAddr: 0x0, symBinAddr: 0x100015E84, symSize: 0x4C }
+...

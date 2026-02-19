@@ -1,0 +1,207 @@
+#!/bin/bash
+
+# Clean 
+make clean
+
+echo
+echo "++++++++++++++++"
+echo "Welcome to EPIq!"
+echo "++++++++++++++++"
+echo
+
+# Initialize variables
+FC=""
+MPI_FC=""
+BLAS_LIBS=""
+LAPACK_LIBS=""
+BLAS_FOUND=0
+LAPACK_FOUND=0
+MPI_FOUND=0
+CFLAGS=""
+FFLAGS=""
+
+echo "----------------------------------------"
+echo "Step 1: Checking for Fortran compiler..."
+
+# Priority: Modern Intel (ifx) > Intel Classic (ifort) > GNU (gfortran)
+FC_CANDIDATES=(
+    "ifort"      # Intel Classic Fortran Compiler
+    "ifx"        # Intel oneAPI Fortran Compiler (modern)
+    "gfortran-9.1.0"   # GNU Fortran Compiler -unitn
+    "gfortran"   # GNU Fortran Compiler
+)
+
+for candidate in "${FC_CANDIDATES[@]}"; do
+    if command -v $candidate >/dev/null 2>&1; then
+        FC=$candidate
+        echo "Fortran compiler found: $candidate"
+        break
+    fi
+done
+
+if [ -z "$FC" ]; then
+    echo "Error: No Fortran compiler found. Exiting."
+    exit 1
+fi
+
+echo "----------------------------------------"
+echo "Step 2: Checking for MPI Fortran compiler..."
+
+MPI_FC_CANDIDATES=(
+    "mpiifort"   # Intel Classic MPI Fortran Compiler
+    "mpiifx"     # Intel oneAPI MPI Fortran Compiler (modern)
+    "mpif90"     # GNU MPI Fortran Compiler
+    "mpifort"    # GNU MPI Fortran Compiler
+    "mpfortran"  # Open MPI alternative
+)
+
+for candidate in "${MPI_FC_CANDIDATES[@]}"; do
+    if command -v $candidate >/dev/null 2>&1; then
+        echo "Testing MPI Fortran compiler: $candidate..."
+        MPI_FC=$candidate
+        MPI_FOUND=1
+        echo "MPI Fortran compiler found: $candidate"
+        break
+    fi
+done
+
+if [ "$MPI_FOUND" -eq 0 ]; then
+    echo "Error: No MPI Fortran compiler found. Exiting."
+    exit 1
+fi
+
+echo "----------------------------------------"
+echo "Step 3: Adjusting compilation flags based on the detected compiler..."
+
+if [ "$FC" = "ifx" ]; then
+    FFLAGS="-O2 -assume byterecl -no-wrap-margin"
+    CFLAGS="-O2 -assume byterecl -no-wrap-margin"
+    echo "Optimized flags for Intel oneAPI Fortran Compiler (ifx) set."
+elif [ "$FC" = "ifort" ]; then
+    FFLAGS="-O2 -assume byterecl -no-wrap-margin"
+    CFLAGS="-O2 -assume byterecl -no-wrap-margin"
+    echo "Optimized flags for Intel Classic Fortran Compiler (ifort) set."
+elif [ "$FC" = "gfortran" ]; then
+    FFLAGS="-O2 -ffree-line-length-none"
+    CFLAGS="-O2 -ffree-line-length-none"
+    # Get the major version of gfortran (e.g., returns "9", "10", "11")
+    GFORTRAN_VERSION=$(gfortran -dumpversion | cut -f1 -d.)
+    # Only add the flag if version is 10 or greater
+    if [ "$GFORTRAN_VERSION" -ge 10 ]; then
+        echo "gfortran version $GFORTRAN_VERSION detected. Adding -fallow-argument-mismatch."
+        FFLAGS="$FFLAGS -fallow-argument-mismatch"
+        CFLAGS="$CFLAGS -fallow-argument-mismatch"
+    else
+        echo "gfortran version $GFORTRAN_VERSION detected. Adding -Wno-argument-mismatch."
+        FFLAGS="$FFLAGS -Wno-argument-mismatch"
+        CFLAGS="$CFLAGS -Wno-argument-mismatch"
+    fi
+    echo "Optimized flags for GNU Fortran Compiler (gfortran) set."
+else
+    FFLAGS="-O2 -ffree-line-length-none"
+    CFLAGS="-O2 -ffree-line-length-none"
+    # Get the major version of gfortran (e.g., returns "9", "10", "11")
+    GFORTRAN_VERSION=$(gfortran -dumpversion | cut -f1 -d.)
+    # Only add the flag if version is 10 or greater
+    if [ "$GFORTRAN_VERSION" -ge 10 ]; then
+        echo "gfortran version $GFORTRAN_VERSION detected. Adding -fallow-argument-mismatch."
+        FFLAGS="$FFLAGS -fallow-argument-mismatch"
+        CFLAGS="$CFLAGS -fallow-argument-mismatch"
+    else
+        echo "gfortran version $GFORTRAN_VERSION detected. Adding -Wno-argument-mismatch."
+        FFLAGS="$FFLAGS -Wno-argument-mismatch"
+        CFLAGS="$CFLAGS -Wno-argument-mismatch"
+    fi
+    echo "Default flags set (unknown compiler)."
+fi
+
+echo "Fortran flags: $FFLAGS"
+echo "C flags: $CFLAGS"
+
+echo "----------------------------------------"
+echo "Step 4: Checking for BLAS and LAPACK libraries..."
+
+# Set Intel MKL default paths for oneAPI
+if [ -z "$MKLROOT" ]; then
+    MKLROOT="/opt/intel/oneapi/mkl/latest"  # Adjust path if necessary
+fi
+
+# Function to test BLAS and LAPACK
+function test_blas_lapack() {
+    local test_file="test_blas_lapack.f90"
+    local exe_file="test_blas_lapack.exe"
+    echo "program test_blas_lapack
+          real(8) :: a(2,2), b(2,2), c(2,2), w(2)
+          integer :: info
+          a = reshape([1d0, 2d0, 3d0, 4d0], [2, 2])
+          b = reshape([5d0, 6d0, 7d0, 8d0], [2, 2])
+          call dgemm('N', 'N', 2, 2, 2, 1d0, a, 2, b, 2, 0d0, c, 2)
+          call dsyev('V', 'U', 2, a, 2, w, info)
+          if (info /= 0) stop 'LAPACK failed'
+          print *, 'BLAS and LAPACK test passed!'
+          end program test_blas_lapack" > $test_file
+    $FC -o $exe_file $test_file $1 >/dev/null 2>&1
+    if [ $? -eq 0 ]; then
+        rm -f $test_file $exe_file
+        return 0
+    else
+        rm -f $test_file $exe_file
+        return 1
+    fi
+}
+
+# BLAS and LAPACK candidates
+BLAS_LAPACK_CANDIDATES=(
+    "-lopenblas"  # OpenBLAS (alternative)
+    "-lblas -llapack"
+    "-L${MKLROOT}/lib/intel64 -lmkl_intel_lp64 -lmkl_sequential -lmkl_core" # Intel mkl
+    "-L${MKLROOT}/lib/intel64 -lmkl_intel_ilp64 -lmkl_sequential -lmkl_core" # intel mkl
+    "-lmkl_rt"  
+    "-latlas" 
+    "-framework Accelerate"  # macOS Accelerate framework
+)
+
+# Check each candidate
+for candidate in "${BLAS_LAPACK_CANDIDATES[@]}"; do
+    echo "Testing BLAS/LAPACK candidate: $candidate..."
+    if test_blas_lapack "$candidate"; then
+        BLAS_LIBS="$candidate"
+        LAPACK_LIBS="$candidate"
+        BLAS_FOUND=1
+        LAPACK_FOUND=1
+        echo "BLAS and LAPACK libraries found: $candidate"
+        break
+    fi
+done
+
+if [ "$BLAS_FOUND" -eq 0 ] || [ "$LAPACK_FOUND" -eq 0 ]; then
+    echo "Error: No working BLAS or LAPACK libraries found. Exiting."
+    exit 1
+fi
+
+# Write the configuration to a file
+cat > make.sys << EOF
+#=======================
+# COMPILER
+#=======================
+MPF90         =  $MPI_FC
+F90           = $FC
+
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+LIBS = $BLAS_LIBS $LAPACK_LIBS
+
+#========
+# OPTIONS
+#========
+FCOPTS = $FFLAGS
+LDOPTS = $FFLAGS
+
+EOF
+
+echo 
+echo "----------------------------------------"
+echo "Configuration complete."
+echo "----------------------------------------"
+echo "You can now build EPIq with 'make all'"

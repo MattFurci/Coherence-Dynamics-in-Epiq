@@ -1,0 +1,26 @@
+Ph
+ &inputph
+    prefix='MgB2',
+    amass(1)= 10.811,    
+    amass(2)= 24.305,    
+    fildyn='dynq',
+    fildvscf='dvscf',
+    outdir='../1.Wannier/tmp/',
+    tr2_ph=1.0d-14,
+    trans=.false.,
+    epsil=.false.,
+    electron_phonon='Wannier',
+    dvscf_star%dir='../2.phonons/Rotated_DVSCF',
+    dvscf_star%basis='cartesian',
+    dvscf_star%ext='dvscf',
+    ldisp=.true.,
+    nq1=6,
+    nq2=6,
+    nq3=4,
+    elph_nbnd_min=1,
+    elph_nbnd_max=8,
+    start_q=1,
+    last_q=144,
+ &end 
+
+

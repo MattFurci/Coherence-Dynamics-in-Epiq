@@ -1,0 +1,19 @@
+Ph
+ &inputph
+    prefix='MgB2',
+    amass(1)= 10.811,    
+    amass(2)= 24.305,    
+    fildyn='dynq',
+    fildvscf='dvscf_',
+    outdir='./tmp/',
+    tr2_ph=1.0d-14,
+    trans=.true.,
+    epsil=.false.,
+    ldisp=.true.,
+    nq1=6,nq2=6,nq3=4,
+    nk1=16,
+    nk2=16,
+    nk3=12,
+    dvscf_star%open=.true.,
+    dvscf_star%basis= "cartesian",
+ &end 

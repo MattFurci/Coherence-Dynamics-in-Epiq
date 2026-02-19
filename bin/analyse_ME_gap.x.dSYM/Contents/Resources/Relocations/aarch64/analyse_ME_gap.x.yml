@@ -1,0 +1,8 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '../bin/analyse_ME_gap.x'
+relocations:
+  - { offsetInCU: 0x196, offset: 0x196, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x0, symBinAddr: 0x100003EAC, symSize: 0x2A5C }
+  - { offsetInCU: 0x42, offset: 0x42, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x2A5C, symBinAddr: 0x100006908, symSize: 0x3C }
+  - { offsetInCU: 0xA0, offset: 0xA0, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x0, symBinAddr: 0x100003EAC, symSize: 0x2A5C }
+...

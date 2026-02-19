@@ -1,0 +1,6 @@
+ &bands
+    prefix  = 'graphene'
+    outdir = '/home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_bands/'
+    filband = 'graphene.bands.dat'
+    lsym=.true.,
+ /

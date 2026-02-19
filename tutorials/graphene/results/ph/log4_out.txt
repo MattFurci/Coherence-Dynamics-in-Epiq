@@ -1,0 +1,22 @@
+graphene:
+
+Summary of physical properties of current SCF for graphene:
+	Smear	Pw_cut	Rho_cut	Kpoints	Nbands	Energy	Press	 Efermi 
+	 	  	  	  	  	 	  	 
+(Scf data in /home/babby/epiq_tutorial_test//tutorials/graphene/results/scf)
+
+starting in /home/babby/epiq_tutorial_test//tutorials/graphene/results
+
+Running ph2EPIq calculation for graphene.
+  running q2r:  16:19:04 of 21-09-2022...
+    mpirun -np 1 /home/babby/qe71/qe71_fixepiq/bin/q2r.x  -nk 1  -nb 1 -nt 1 -nd 1 < graphene.q2r.in > graphene.q2r.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/ph
+ done
+    Time required:	 0   minutes and 0 seconds 
+  done
+  running matdyn:  16:19:04 of 21-09-2022...
+    mpirun -np 1 /home/babby/qe71/qe71_fixepiq/bin/q2r.x  -nk 1  -nb 1 -nt 1 -nd 1 < graphene.matdyn.in > graphene.matdyn.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/ph
+ done
+    Time required:	 0   minutes and 0 seconds 
+  done

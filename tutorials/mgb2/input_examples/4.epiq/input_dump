@@ -1,0 +1,11 @@
+&control
+    dump_gR=.true.,
+    prefix='MgB2',
+  &end
+  &electrons
+  &end
+  &phonons
+    nq1=6,
+    nq2=6,
+    nq3=4,
+  &end

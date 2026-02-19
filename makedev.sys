@@ -1,0 +1,49 @@
+#===================
+# g95
+#===================
+####MPF90         = mpiifort #mpif90
+####F90           = ifort #gfortran
+
+MPF90         =  mpif90
+F90           = gfortran
+
+#========================================================
+# Intel mkl libraries. Set LIBPATH if not in default path
+#========================================================
+
+#LIBDIR = /opt/intel/mkl721/lib/32
+LIBS = -llapack -lblas
+#LIBS = /Users/calandra/Pw/qe-6.2.1/LAPACK/liblapack.a /Users/calandra/Pw/qe-6.2.1/LAPACK/libblas.a
+#LIBS = /Users/calandra/Pw/SVN_2_2_2016/espresso/lapack-3.2/lapack.a /Users/calandra/Pw/SVN_2_2_2016/espresso/BLAS/blas.a
+#LIBS   =  -L$(LIBDIR) -lmkl_lapack  -lmkl_ia32 -lguide -lpthread
+                                                                                                                                            
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+                                                                                                                                            
+#LIBDIR = /usr/local/lib
+#LIBS = -L$(LIBDIR)  -llapack -lblas
+
+#========
+# OPTIONS
+#========
+
+FCOPTS = -g -C -O2 
+#LDOPTS = -O2 
+LDOPTS = -g -C -O2 
+
+# debugging #Babby
+FGDB_GFOR = -g -Wall -Wextra -Warray-temporaries -Wconversion -fimplicit-none -fbacktrace  -fcheck=all -ffpe-trap=zero,overflow,underflow -finit-real=nan -ffree-line-length-none -fallow-argument-mismatch #Babby
+
+#gfortran -- open mpi
+FGDB_GFOR = -g  -fimplicit-none -fbacktrace -fcheck=all -ffpe-trap=zero,overflow,underflow -finit-real=nan -Waliasing -Wampersand  -Wsurprising -Wc-binding-type -Wintrinsics-std -Wtabs -Wintrinsic-shadow -Wline-truncation -Wtarget-lifetime -Winteger-division -Wreal-q-constant   -Wundefined-do-loop -ffree-line-length-none -fallow-argument-mismatch #Babby
+
+
+#intel
+FGDB_INTEL= -g -traceback 
+FGDB_INTEL= -ffree-line-length-none -fallow-argument-mismatch -fbacktrace -g
+FGDB_INTEL=  -fallow-argument-mismatch -fbacktrace -g
+
+FCOPTS = $(FGDB_INTEL)  # debugging #Babby
+LDOPTS = $(FGDB_INTEL) 
+

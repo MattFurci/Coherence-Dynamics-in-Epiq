@@ -1,0 +1,1613 @@
+#!/bin/bash
+# run from directory where this script is
+#cd `echo $0 | sed 's/\(.*\)\/.*/\1/'` # extract pathname
+#echo `dirname $0`
+cd $(dirname $0)
+# check whether echo has the -e option
+if test "`echo -e`" = "-e" ; then ECHO=echo ; else ECHO="echo -e" ; fi
+
+#================
+NAME='graphene'
+#================
+#---------------------------------------------------------------
+#   calculation
+#---------------------------------------------------------------
+####################################################################################
+# Choose what script section to run setting the next variable to 1 (run) or 0 (no run)
+####################################################################################
+#----SYSTEM-----------
+if [ -z ${SCF+x} ];    then           SCF=0    ; fi    
+if [ -z ${BANDS+x} ];    then         BANDS=0    ; fi    
+if [ -z ${DOS+x} ];    then           DOS=0    ; fi    
+if [ -z ${NSCF_WANN+x} ];    then     NSCF_WANN=0    ; fi    
+#-----WANNIER---------
+if [ -z ${WAN_IN+x} ];    then        WAN_IN=0  ; fi 
+if [ -z ${WAN_PP+x} ];    then        WAN_PP=0  ; fi 
+if [ -z ${PW2WAN+x} ];    then        PW2WAN=0  ; fi 
+if [ -z ${WAN+x} ];    then           WAN=0  ; fi 
+#-----DFPT------------
+if [ -z ${PH+x} ];    then            PH=0  ; fi 
+if [ -z ${DYNMAT+x} ];    then        DYNMAT=0  ; fi   
+if [ -z ${FOURIER_ph+x} ];    then    FOURIER_ph=0  ; fi 
+#--INTERFACE----------
+if [ -z ${EL_PH+x} ];    then         EL_PH=0  ; fi 
+#---------------------
+#-----EPIQ------------
+#---------------------
+#---Resonant-Raman----
+if [ -z ${PROJ2R_drr+x} ];    then     PROJ2R_drr=0 ; fi 
+if [ -z ${EPIq_drr+x} ];    then       EPIq_drr=0 ; fi 
+#---Non-adib-p--------
+if [ -z ${PROJ2R_freq+x} ];    then    PROJ2R_freq=0 ; fi 
+if [ -z ${GRID_FREQ+x} ];    then      GRID_FREQ=0 ; fi 
+if [ -z ${FOURIER_EPIQ+x} ];    then   FOURIER_EPIQ=0 ; fi 
+if [ -z ${DENSE_FREQ+x} ];    then     DENSE_FREQ=0 ; fi 
+if [ -z ${DENSE_FREQ_NA+x} ];    then  DENSE_FREQ_NA=0 ; fi 
+#---ph-linewidth------
+if [ -z ${EPIQ_LW+x} ];    then       EPIQ_LW=0  ; fi 
+####################################################################################
+####################################################################################
+
+#---------------------------------------------------------------
+# set the needed environment variables 
+#---------------------------------------------------------------
+if [ -z ${DEBUG+x} ];    then       DEBUG=0  ; fi 
+source ./environment.sh
+
+#---------------------------------------------------------------
+# values
+#---------------------------------------------------------------
+
+#------scf-------
+C_PSEUDO="C.UPF"
+PSEUDO_LIST="$C_PSEUDO "
+SYS="    ibrav=4, celldm(1) =4.64630333, celldm(3) =6.1, nat=2, ntyp=1,"
+read -r -d '' ATOMS <<- EOM
+C  12.01   $C_PSEUDO
+EOM
+read -r -d '' ATOMS_POS <<- EOM #crystal units
+C        0.000000000   0.000000000   0.500000000
+C        0.333333333   0.666666667   0.500000000
+EOM
+
+PW_CUT=55
+RHO_CUT=4
+SMEAR_SCF=0.025
+KPOINTS_SCF_t=282
+#KPOINTS_SCF=(16 16 12)
+NBANDS_SCF=10
+
+
+#------nscf-------
+KPOINTS_NSCF=(6 6 1)
+  SMEAR_NSCF=0.025
+RHO_CUT_NSCF=4
+ NBANDS_NSCF=15 
+
+
+#------wannier-------
+NBANDS_WAN=2
+KPOINTS_BERRY=25
+
+
+
+#------EPIq-------
+SMEAR_EPIQ_hot=0.110
+
+K=30
+if [ -z ${KPOINTS_EPIQ+x} ];    then  KPOINTS_EPIQ=($K $K $K)       ; fi 
+if [ -z ${NSIGMA+x} ];          then        NSIGMA=1               ; fi 
+if [ -z ${TEMP_EPIQ+x} ];       then     TEMP_EPIQ=0.02            ; fi 
+if [ -z ${TEMP_END_EPIQ+x} ];   then TEMP_END_EPIQ=0.2            ; fi 
+
+if [ -z ${BROAD_MIN+x} ];       then     BROAD_MIN=0.003            ; fi 
+if [ -z ${BROAD_MAX+x} ];       then     BROAD_MAX=0.030            ; fi 
+if [ -z ${NBROAD+x} ];          then        NBROAD=10               ; fi 
+
+if [ -z ${FREQ_MIN+x} ];        then      FREQ_MIN=7.350e-04        ; fi 
+if [ -z ${FREQ_MAX+x} ];        then      FREQ_MAX=1.102e-02        ; fi 
+if [ -z ${NFREQ+x} ];           then         NFREQ=10               ; fi 
+
+if [ -z ${EFERMI_EPIK+x} ];     then   EFERMI_EPIK=7.537            ; fi 
+if [ -z ${EFERMI_INPUT+x} ];    then  EFERMI_INPUT=".false."        ; fi 
+
+
+#====================================
+cd $OUT_DIR
+#====================================
+
+
+#------------------------------------------------------------------------------------
+#------------------------------------------------------------------------------------
+
+#   CALCULATIONS
+
+#------------------------------------------------------------------------------------
+#------------------------------------------------------------------------------------
+
+SECONDS=0
+
+# self-consistent calculation
+if [ "1" = "$SCF" ];
+then
+    #----------------------------------------
+    CALC='scf' 
+    TMP_DIR=${SCF_DIR} 
+    check_dir $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    cat > ${NAME}.${CALC}.in << EOF
+
+&control
+    calculation = 'scf'
+    restart_mode='from_scratch',
+    prefix='${NAME}',
+    pseudo_dir = '$PSEUDO_DIR/',
+    outdir='${TMP_DIR}',
+    verbosity='high',
+    tstress = .true.,
+    tprnfor = .true.,
+ &end
+ &system    
+    ${SYS}
+    ecutwfc = $PW_CUT, !  ecutrho = $(($PW_CUT*$RHO_CUT)), 
+    occupations="smearing",
+    degauss=$SMEAR_SCF,
+    smearing="mp",
+ &end
+ &electrons
+   diagonalization='david',
+    mixing_mode = 'plain',
+    mixing_beta = 0.2 ,
+    conv_thr =  1.0d-14,
+ &end
+ATOMIC_SPECIES 
+${ATOMS}
+ATOMIC_POSITIONS crystal 
+${ATOMS_POS}
+
+K_POINTS tpiba
+EOF
+   cat "../../automatic_run/k_mesh_small.dat" >> ${NAME}.${CALC}.in
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $PW_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+    $ECHO "    alat= $A, smearing = $SMEAR_NSCF, pw_cut = $PW_CUT, rho_cut = $RHO_CUT kpoints = $KPOINTS_NSCF_t... " 
+    TIME=$SECONDS
+    $PW_COMMAND -i ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+
+
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+    printf "\n" >>  $NAME.${CALC}.out
+    $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+
+    energy=$( awk '{ if($1 == "!" && $2 == "total" && $3 == "energy" ) print $5}' $NAME.scf.out ) 
+    press=$( awk '{ if($1 == "total" && $2 == "stress" ) print $6}' $NAME.scf.out ) #pressure in (kbar)
+    $ECHO "    SMEAR PW_CUT RHO_CUT KPOINTS energy press" #>> $NAME.conv
+    $ECHO "    $SMEAR_SCF $PW_CUT $RHO_CUT $KPOINTS_SCF_t $energy $press" #>> $NAME.conv
+    $ECHO " done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+fi
+
+
+
+
+if [ "1" = $BANDS ]; 
+    then
+    #----------------------------------------
+    CALC='bands' 
+    TMP_DIR=${NSCF_DIR}_bands
+    check_dir $TMP_DIR 
+    cd $TMP_DIR 
+    #----------------------------------------
+    cp -r  $SCF_DIR/${NAME}.save  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.xml  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.scf.*  $TMP_DIR
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    # non-self-consistent calculation 
+    cat >  ${NAME}.${CALC}.in << EOF
+
+  &control
+    calculation = 'bands'
+    restart_mode='from_scratch',
+    prefix='${NAME}',
+    pseudo_dir='$PSEUDO_DIR',
+    outdir='$TMP_DIR',
+    verbosity='high',
+ &end
+ &system    
+    ${SYS}
+    ecutwfc = $PW_CUT,
+    nbnd=${NBANDS_NSCF},
+    occupations="smearing",
+    degauss=$SMEAR_SCF,
+    smearing="mp",
+ &end
+ &electrons
+   diagonalization='david',
+    mixing_mode = 'plain',
+    mixing_beta = 0.2 ,
+    conv_thr =  1.0d-9,
+ &end
+ATOMIC_SPECIES 
+${ATOMS}
+ATOMIC_POSITIONS crystal 
+${ATOMS_POS}
+
+K_POINTS crystal
+EOF
+
+    #cat /home/babby/000_h3s/results/scf/k_path.pwscf >> ${NAME}.${CALC}.in
+    #cat ${SCF_DIR}/low.kpath >> ${NAME}.${CALC}.in
+#G
+#K
+#M
+#G
+#A
+#L
+#H
+#A
+
+    cat > path.json << EOF
+{
+    "Npt_n": 200,
+    "x_n": [
+        [ 0,     0.0,    0 ],
+        [0.666666666,   -0.333333 ,      0 ],
+        [ 0.5,   0.0,    0.0],
+        [ 0.0,   0.0,    0 ]
+    ],
+    "label": [ "\$\\\\Gamma\$", "\$K\$", "\$M\$",  "\$\\\\Gamma\$"]    
+
+}
+EOF
+    python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath #mesh
+    check_failure $?
+    #awk '{ print $1, $2, $3}' < mesh > epiq.kpath 
+    cat epiq.kpath >> ${NAME}.${CALC}.in
+    rm -f mesh
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $PW_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $PW_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+
+    printf "\n" >>  $NAME.${CALC}.out
+    $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+        # post-processing for band structure
+    cat > ${NAME}.${CALC}2.in << EOF
+ &bands
+    prefix  = '$NAME'
+    outdir = '$TMP_DIR/'
+    filband = '${NAME}.bands.dat'
+    lsym=.true.,
+ /
+EOF
+    $ECHO "  running ${CALC}2: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $BANDS_COMMAND < ${NAME}.${CALC}2.in > $NAME.${CALC}2.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $BANDS_COMMAND < ${NAME}.${CALC}2.in > $NAME.${CALC}2.out
+    check_failure $?
+
+    printf "\n" >>  $NAME.${CALC}2.out
+    $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}2.out
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+    if [ '0' = $DOS ]; #dos plotting
+    then
+        mv  ${NSCF_DIR} ${NSCF_DIR}_bands
+    fi
+
+fi
+
+
+
+
+if [ '1' = $DOS ]; #dos plotting
+    then
+    #----------------------------------------
+    CALC="dos"
+    TMP_DIR=${NSCF_DIR}_dos
+    check_dir $TMP_DIR
+    cp -r  $SCF_DIR/${NAME}.save  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.xml  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.scf.*  $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+    # band structure calculation along high-symmetry lines
+
+    de=$( bc <<< "scale = 3; 60/6000" )
+    de=0.01
+    cat >  ${NAME}.${CALC}.in << EOF
+&dos
+    outdir='$TMP_DIR/',
+    prefix='$NAME',
+    ngauss=0,       !0=gauss
+    degauss=$SMEAR_SCF,   !Ry
+    DeltaE=$de
+/
+
+
+EOF
+
+    $ECHO "  running the ${CALC} calculation for $NAME...\c"
+    $ECHO $(date +"%T of %d-%m-%Y... ")
+    SECONDS=0
+    $DOS_COMMAND <  ${NAME}.${CALC}.in>  ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO " done"
+    printf "\n" >>  ${NAME}.${CALC}.out
+    $ECHO "Time required:\t $(( $SECONDS/60 ))   minutes and $(($SECONDS%60)) seconds " >>  ${NAME}.${CALC}.out
+
+    cd -
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+            cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+
+if [ '1' = $NSCF_WANN ]; 
+    then
+    #----------------------------------------
+    CALC='nscf' 
+    TMP_DIR=${NSCF_DIR}_wann
+    #----------------------------------------
+    check_dir $TMP_DIR 
+    cd $TMP_DIR 
+    #----------------------------------------
+    cp -r  $SCF_DIR/${NAME}.save  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.xml  $TMP_DIR
+    cp  $SCF_DIR/${NAME}.scf.*  $TMP_DIR
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    # non-self-consistent calculation 
+    cat >  ${NAME}.${CALC}.in << EOF
+
+  &control
+    calculation = 'nscf'
+    restart_mode='from_scratch',
+    prefix='${NAME}',
+    pseudo_dir='$PSEUDO_DIR',
+    outdir='$TMP_DIR',
+    verbosity='high',
+ &end
+ &system    
+    ${SYS}
+    ecutwfc = $PW_CUT,
+    nbnd=${NBANDS_NSCF},
+    occupations="smearing",
+    degauss=$SMEAR_NSCF,
+    smearing="mp",
+ &end
+ &electrons
+   diagonalization='david',
+    mixing_mode = 'plain',
+    mixing_beta = 0.2 ,
+    conv_thr =  1.0d-11,
+    diago_full_acc = .true.,
+ &end
+ATOMIC_SPECIES 
+${ATOMS}
+ATOMIC_POSITIONS crystal 
+${ATOMS_POS}
+
+EOF
+   
+
+    echo "${KPOINTS_NSCF[0]} ${KPOINTS_NSCF[1]} ${KPOINTS_NSCF[2]} 0 0 0 " > mesh.tmp1
+    $EPIQ_KMESH < mesh.tmp1 >  ${CALC}.mesh
+    check_failure $?
+    rm -f mesh.tmp1
+    cat  ${CALC}.mesh >> ${NAME}.${CALC}.in
+
+   $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+   $ECHO "    $PW_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+   $ECHO "    tmp_dir = $TMP_DIR" 
+
+   TIME=$SECONDS
+   $PW_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+   check_failure $?
+
+   printf "\n" >>  $NAME.${CALC}.out
+   $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+   $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+   $ECHO "  done"
+
+
+   cd $OUT_DIR
+   if [ "0" = "$DEBUG" ];
+   then
+       cp $REDIR1 $TMP_DIR
+       cp $REDIR2 $TMP_DIR
+   fi
+
+fi
+
+
+
+
+
+
+
+
+
+if [ "1" = "$WAN_IN" ];
+then
+    #----------------------------------------
+    CALC='WAN_IN' 
+    TMP_DIR=${WAN_DIR} 
+    #----------------------------------------
+    cp  ${NSCF_DIR}_wann/${NAME}.nscf.*  $TMP_DIR
+    #----------------------------------------
+    check_dir ${TMP_DIR}
+    cd ${TMP_DIR}
+    #----------------------------------------
+
+   cat > ${NAME}.win << EOF
+num_wann  = $NBANDS_WAN
+num_bands = $NBANDS_NSCF
+
+#  convergence
+  num_iter  = 7000
+  ! num_cg_steps = 1500 # [5]
+  conv_window = 3
+  conv_tol = 1.0E-15   # [1.0E-10]
+  num_print_cycles = 10 # [1]
+
+#   Disentanglement
+
+  dis_win_max       = 13.0d0
+  dis_froz_max      = 1.04 d0 
+  dis_froz_min      = -4.4 d0 
+  dis_conv_window   = 3           # [3]
+  dis_conv_tol      = 1.0E-10      # [1.0E-10]
+  dis_num_iter      = 4000         # [200]
+
+
+! PLOT
+ wannier_plot=false 
+ bands_plot=true
+begin kpoint_path
+  G 0. 0. 0.     K 0.66666666666  -0.333333   0.0
+  K 0.6666666666666666  -0.333333    0.0000000 M 0.5  0.0   0.0
+  M  0.5  0.0   0.0  G 0.0 0.0 0.0
+  !G 0.0 0.0 0.0 A 0.0 0.0 0.5
+end kpoint_path
+ ! SYSTEM
+
+begin unit_cell_cart
+Bohr
+        4.646303    0.          0.        
+       -2.3231515   4.02381456  0.        
+        0.          0.         28.3424483
+end unit_cell_cart
+
+begin atoms_frac
+${ATOMS_POS}
+end atoms_frac
+
+begin projections
+C:pz
+end projections
+
+guiding_centres = true # possible and recommended when no random projections
+
+! KPOINTS
+
+mp_grid : ${KPOINTS_NSCF[0]} ${KPOINTS_NSCF[1]} ${KPOINTS_NSCF[2]}   ! must be the same of nscf calc
+begin kpoints
+EOF
+    #python3 ${AUXBIN_DIR}/k_mesh_unif.py $KPOINTS_NSCF_t  k_mesh_unif.pwscf simm wannier
+    #check_failure $?
+    #cat  k_mesh_unif.pwscf >> ${NAME}.win
+    #rm  k_mesh_unif.pwscf 
+
+    echo "${KPOINTS_NSCF[0]} ${KPOINTS_NSCF[1]} ${KPOINTS_NSCF[2]} 0 0 0 " > mesh.tmp1
+    $EPIQ_KMESH < mesh.tmp1 > mesh.tmp2
+    check_failure $?
+    awk 'NR>2 { print $1, $2, $3}' < mesh.tmp2 > ${CALC}.mesh
+    rm -f mesh.tmp*
+    cat  ${CALC}.mesh >> ${NAME}.win
+    echo "end kpoints" >> ${NAME}.win
+
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+if [ "1" = "$WAN_PP" ];
+then
+    #----------------------------------------
+    CALC='WAN_PP' 
+    TMP_DIR=${WAN_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+    # run wannier90 to get nnkp file
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $WAN_COMMAND -pp ${NAME}.win"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $WAN_COMMAND -pp ${NAME}.win
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "  #>> ${NAME}.win.log
+    $ECHO "  done"
+    cp $NAME.wout  $NAME.wout.pp
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+
+
+
+    # run pw2wannier90 to get overlap matrices --- 33 min 
+if [ "1" == "$PW2WAN" ];
+then
+    #----------------------------------------
+    CALC='pw2wan' 
+    TMP_DIR=${NSCF_DIR}_wann 
+    #cp ${WAN_DIR}/$NAME.nnkp  ${TMP_DIR}
+    cd $WAN_DIR
+    #----------------------------------------
+    clean_and_backup ${NAME}.${CALC}.in  
+    clean_and_backup ${NAME}.${CALC}.out
+
+    cat > $NAME.${CALC}.in << EOF
+&inputpp 
+   outdir = '$TMP_DIR'
+   prefix = '$NAME'
+   seedname = '$NAME'
+   spin_component = 'none'
+   write_mmn = .true.
+   write_amn = .true.
+   ! write_unk = .true. !in order to print wannier in real space
+   wan_mode = 'standalone'
+/
+EOF
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $PW2WAN_COMMAND < $NAME.${CALC}.in > $NAME.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $PW2WAN_COMMAND < $NAME.${CALC}.in > $NAME.${CALC}.out
+    check_failure $?
+    printf "\n" >>  $NAME.${CALC}.out
+    $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "  #>> ${NAME}.win.log
+    $ECHO "  done"
+
+
+    cd $OUT_DIR
+
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+fi
+
+
+
+
+
+    # run Wannier90 to obtain MLWFs
+if [ "1" == "$WAN" ];
+then
+    #----------------------------------------
+    CALC='wan' 
+    TMP_DIR=${WAN_DIR} 
+    #cp ${WAN_DIR}/$NAME.nnkp  ${TMP_DIR}
+    cd $TMP_DIR
+    #----------------------------------------
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $WAN_COMMAND $NAME.win"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $WAN_COMMAND $NAME.win
+    check_failure $?
+    $ECHO "Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds  " >> ${NAME}.wout
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+    cp $NAME.wout  $NAME.wout.band
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+
+
+
+if [ "1" = "$PH" ] ;
+then
+    #----------------------------------------
+    CALC='ph' 
+    TMP_DIR=${PH_DIR} 
+    check_dir $TMP_DIR
+    #----------------------------------------
+    cp -r  ${SCF_DIR}/${NAME}.save  $TMP_DIR
+    cp     ${SCF_DIR}/${NAME}.xml  $TMP_DIR
+    cp     ${SCF_DIR}/${NAME}.scf.*  $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+    cat > ${NAME}.${CALC}.in << EOF
+PH of ${NAME} 
+&INPUTPH
+          outdir = '$TMP_DIR/',
+          prefix = '${NAME}' ,
+          tr2_ph = 1.0d-12 , 
+       !verbosity = 'high' ,
+          fildyn = 'dynq',
+        fildvscf = 'dvscf_',
+           trans = .true.,
+           epsil = .false.,
+           ldisp = .true.,
+ dvscf_star%open = .true.,
+dvscf_star%basis = "cartesian",
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    !start_q=1,!
+    !last_q=7, !36
+ /
+EOF
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $PH_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $PH_COMMAND -i ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+    grep --color=no 'freq' dynq1 > ph.freq
+    sh ${AUXBIN_DIR}/clean_scf_qe.sh  
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp --backup=numbered $REDIR1 $TMP_DIR
+        cp --backup=numbered $REDIR2 $TMP_DIR
+    fi
+fi
+
+
+
+
+
+
+if [ "1" = "$DYNMAT" ] ;
+then
+    #----------------------------------------
+    CALC='dynmat' 
+    TMP_DIR=${PH_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+    cat > ${NAME}.${CALC}.in << EOF
+PH of ${NAME} 
+&INPUT
+    fildyn='dynq1',
+    asr='simple', 
+ /
+EOF
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $DYN_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $DYN_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+
+    $ECHO "  done"
+    #sh copy_dyn.sh
+    grep --color=no 'freq' dynmat.out > ph-srule.freq
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+if [ "1" = "$FOURIER_ph" ];
+then
+    #----------------------------------------
+    CALC='q2r' 
+    TMP_DIR=${PH_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+    #cp dynq0 Extr.dynsm0.100000q0
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+    cat > ${NAME}.${CALC}.in << EOF
+ test
+ &input
+  fildyn = 'dynq',
+   flfrc = 'flfrc.d',
+ ! prefix = '${NAME}'
+ loto_2d =.false.
+    zasr = 'simple'
+    la2F = .false.
+&end
+EOF
+
+
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    #----------------------------------------
+    CALC='matdyn' 
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    cat > ${NAME}.${CALC}.in << EOF
+ test
+ &input
+    asr='no',
+    flfrc='flfrc.d',
+    flfrq='matdyn.freq',
+    flvec=' ',
+    fldyn='matdyn.dyn',
+    fleig='matdyn.eig',
+    q_in_cryst_coord=.false.,
+    !q_in_cryst_coord=.true.,
+ &end
+
+
+EOF
+    
+    #cat > path.json << EOF
+#{
+    #"Npt_n": 10,
+    #"x_n": [
+        #[ 0,     0,      0 ],
+        #[ 0,     0,      0.5 ]
+    #]
+#}
+#EOF
+    #echo "python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath"
+    #python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath
+    #check_failure $?
+    #cat epiq.kpath >> ${NAME}.${CALC}.in
+    cat ../../automatic_run/k_mesh_small.dat >> ${NAME}.${CALC}.in
+
+
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $MATDYN_COMMAND_1 < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+fi
+
+
+
+if [ "1" = "$EL_PH" ];
+then
+    #----------------------------------------
+    CALC='el_ph' 
+    TMP_DIR=${ELPH_DIR} 
+    #----------------------------------------
+    check_dir $TMP_DIR
+    #----------------------------------------
+    cp  ${PH_DIR}/dynq*  $TMP_DIR
+    cp  ${PH_DIR}/${NAME}.xml  ${PH_DIR}/Rotated_DVSCF/
+    #----------------------------------------
+    cp -r  ${NSCF_DIR}_wann/${NAME}.save  $TMP_DIR
+    cp     ${NSCF_DIR}_wann/${NAME}.xml  $TMP_DIR
+    cp     ${NSCF_DIR}_wann/${NAME}.scf.*  $TMP_DIR
+    cp     ${NSCF_DIR}_wann/${NAME}.nscf.*  $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    cat > ${NAME}.${CALC}.in << EOF
+EL_PH of ${NAME}
+&INPUTPH
+          outdir = '$TMP_DIR',
+          prefix = '${NAME}' ,
+          tr2_ph = 1.0d-13,
+       !verbosity = 'high' ,
+          fildyn = 'dynq',
+          fildrho = 'drho',
+        fildvscf = 'dvscf',
+           trans = .false.,
+           epsil = .false.,
+             zeu = .false.,
+           ldisp = .true.,
+ electron_phonon = 'Wannier',
+  dvscf_star%dir = '${PH_DIR}/Rotated_DVSCF',
+dvscf_star%basis = "cartesian",
+  dvscf_star%ext = 'dvscf',
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    start_q=1, last_q=$(( ${KPOINTS_NSCF[0]}*${KPOINTS_NSCF[1]}*${KPOINTS_NSCF[2]}   )) ,
+    elph_nbnd_min=1, elph_nbnd_max=$NBANDS_NSCF, 
+ /
+EOF
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $PH_COMMAND_nk1 < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $PH_COMMAND_nk1 -in ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds " >> ${NAME}.${CALC}.out
+    sh ${AUXBIN_DIR}/clean_scf_qe.sh  
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+fi
+
+
+
+
+if [ "1" = "$PROJ2R_drr" ];
+then
+    #----------------------------------------
+    CALC='PROJ2R_drr' 
+    TMP_DIR=${EPIQ_DIR} 
+    #----------------------------------------
+    check_dir $TMP_DIR
+    #----------------------------------------
+    cp  $WAN_DIR/${NAME}.chk  $TMP_DIR
+    cp  $WAN_DIR/${NAME}.eig  $TMP_DIR
+    #cp  ${ELPH_DIR}/dynq*  $TMP_DIR
+    #cp  ${ELPH_DIR}/${NAME}_elph.mat.q_*   $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    cat > ${NAME}.${CALC}.in << EOF
+ &control
+    dump_gR=.true.,
+    prefix='${NAME}',
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    elphmat_dir="${ELPH_DIR}/"
+    calculation='resonant_raman',
+    !calculation='linewidth',
+&end
+
+&electrons
+    commutator_file="${ELPH_DIR}/comm_op1.dat",
+&end
+&phonons
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+&end
+
+EOF
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $EPIQ_COMMAND -inp ${NAME}.${CALC}.in  > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+fi
+
+if [ "1" = "$EPIq_drr" ];
+then
+    #----------------------------------------
+    CALC='EPIq_drr' 
+    TMP_DIR=${EPIQ_DIR} 
+    #check_dir $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+    cp  $WAN_DIR/${NAME}.chk  $TMP_DIR
+    cp  $WAN_DIR/${NAME}.eig  $TMP_DIR
+    #cp  $ELPH_DIR/dynq*  $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+    cat > ${NAME}.${CALC}.in << EOF
+&control
+    prefix='graphene',
+    calculation='resonant_raman',
+    read_dumped_gr=.true.,
+    ascii_G_and_H=.true.,
+    verbosity='high' !'low',
+    elphmat_dir="$ELPH_DIR",
+    diff_start_file="${ELPH_DIR}/scf_dfpt.2epiq.in"
+    freq_min=0,freq_max=3600,nfreq=37,
+    broad_min=0.2,broad_max=0.2,nbroad=1
+    freq_broad_units="cm-1"
+    main_drive=.true.
+    post_processing=.true.
+&end
+
+&electrons
+    nel_r=2,
+    sigma_min=$TEMP_EPIQ, sigma_max=$TEMP_END_EPIQ, nsigma=$NSIGMA,
+    ngauss=0,
+    ef_from_input=.false.,
+    commutator_file="${ELPH_DIR}/comm_op1.dat",
+&end
+&phonons
+    Fourier_interp_dyn=.false.,
+    read_modes=.true.,
+    write_modes=.false.,
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    interp_mode_file='${PH_DIR}/matdyn.eig',
+  &end
+&resonant_raman
+    laser_freq_min=2330,
+    laser_freq_max=2330,
+    laser_nfreq=1
+    factgamma=1
+    laser_nbroad = 1,
+    laser_broad_max=40.936
+    laser_broad_min=40.936	
+    compute_gammak=.false.,
+    gw_correction=.true.,
+    raman_type='carbon',
+&end
+
+K-POINTS
+file-tpiba
+${HOME_DIR}/tutorials/${NAME}/automatic_run/k_mesh_small.dat
+
+Q-POINTS
+file-tpiba
+${HOME_DIR}/tutorials/${NAME}/automatic_run/k_mesh_small.dat
+EOF
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND -inp ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $EPIQ_COMMAND  -inp ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds ">>${NAME}.${CALC}.out
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+
+fi
+
+if [ "1" = "$PROJ2R_freq" ];
+then
+    #----------------------------------------
+    CALC='PROJ2R_freq' 
+    TMP_DIR=${EPIQ_DIR} 
+    #----------------------------------------
+    check_dir $TMP_DIR
+    #----------------------------------------
+    cp  $WAN_DIR/${NAME}.chk  $TMP_DIR
+    cp  $WAN_DIR/${NAME}.eig  $TMP_DIR
+    #cp  ${ELPH_DIR}/dynq*  $TMP_DIR
+    #cp  ${ELPH_DIR}/${NAME}_elph.mat.q_*   $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+
+
+    cat > ${NAME}.${CALC}.in << EOF
+ &control
+    dump_gR=.true.,
+    prefix='${NAME}',
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    elphmat_dir="${ELPH_DIR}/"
+&end
+
+&electrons
+&end
+&phonons
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+&end
+
+EOF
+
+
+
+    #cp /home/babby/000_mgb2/example/Interpolate_Step4/input_pe_G_and_H_bin.d input_pe.d
+
+    clean_and_backup ${NAME}.${CALC}.out
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $EPIQ_COMMAND -inp ${NAME}.${CALC}.in  > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+fi
+
+if [ "1" = "$GRID_FREQ" ];
+then
+    CALC='grid_freq' 
+    TMP_DIR=${EPIQ_DIR} 
+    #----------------------------------------
+    cp  ${WAN_DIR}/${NAME}.chk  $TMP_DIR
+    cp  ${WAN_DIR}/${NAME}.eig  $TMP_DIR
+    #----------------------------------------
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+
+    cat > ${NAME}.${CALC}.in << EOF
+ &control
+    prefix='${NAME}',
+    calculation='phonon_frequency_grid',
+    read_dumped_gr=.true.,
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    diff_start_file="${ELPH_DIR}/scf_dfpt.2epiq.in"
+    elphmat_dir="${ELPH_DIR}"
+&end
+
+&electrons
+    theta=300.0,
+    ngauss=1,
+    sigma_min=$SMEAR_EPIQ_hot,
+    sigma_max=$SMEAR_EPIQ_hot,
+    nsigma=1,
+    ef_from_input=.false.,
+    thr_compute_k=100.0,
+&end
+&phonons
+    !Fourier_interp_dyn=.true.,
+    read_modes=.false.,
+    ph_irr_dyn_prefix='${ELPH_DIR}/dynq',
+    write_dyn=.true.,
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+  &end
+
+EOF
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND -i ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+        $EPIQ_COMMAND -i ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+        check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds ">>${NAME}.${CALC}.out
+
+    #grep 'freq' dynq1 > EPIq-freq.dat
+    #grep 'omega' Extr.dyn* >> EPIq-freq.dat
+    #grep 'omega' $NAME.${CALC}.out >> EPIq-freq.dat
+
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+
+fi
+
+
+if [ "1" = "$FOURIER_EPIQ" ];
+then
+    #----------------------------------------
+    CALC='q2r' 
+    TMP_DIR=${EPIQ_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+    cp ${ELPH_DIR}/dynq0 Extr.dynsm${SMEAR_EPIQ_hot}000q0
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+    cat > ${NAME}.${CALC}.in << EOF
+ test
+ &input
+  fildyn = 'Extr.dynsm${SMEAR_EPIQ_hot}000q',
+   flfrc = 'flfrc.d',
+ loto_2d =.false.
+    zasr = 'no'
+    la2F = .false.
+&end
+EOF
+
+
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    #----------------------------------------
+    CALC='matdyn' 
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    cat > ${NAME}.${CALC}.in << EOF
+ test
+ &input
+    asr='no',
+    flfrc='flfrc.d',
+    flfrq='matdyn.freq',
+    flvec=' ',
+    fldyn='matdyn.dyn',
+    fleig='matdyn.eig',
+    q_in_cryst_coord=.true.,
+ &end
+
+
+EOF
+
+    cat > path.json << EOF
+{
+    "Npt_n": 10,
+    "x_n": [
+        [ 0,     0.0,    0 ],
+        [ 0,     0.0,    0.5]
+    ],
+    "label": [ "\$\\\\Gamma\$", "\$A\$"]    
+}
+EOF
+    echo "python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath"
+    python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath 
+    check_failure $?
+
+    cat epiq.kpath >> ${NAME}.${CALC}.in
+
+
+# REMEMBER : the k vectors must be in cartesian coordinates
+#            and in units of 1/a  with a in bohr.
+
+   #python3 $AUXBIN_DIR/k_mesh_unif.py $KPOINTS_NSCF_t  k_mesh_unif.pwscf simm pw
+   #check_failure $?
+   #tail -n +2 k_mesh_unif.pwscf >> ${NAME}.${CALC}.in
+   #rm  k_mesh_unif.pwscf 
+
+
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $Q2R_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $MATDYN_COMMAND_1 < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+fi
+
+
+
+
+if [ "1" = "$DENSE_FREQ" ];
+then
+    #----------------------------------------
+    CALC='dense_freq' 
+    TMP_DIR=${EPIQ_DIR}
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+
+   cat > ${NAME}.${CALC}.in << EOF
+&control
+    prefix='${NAME}',
+    calculation='phonon_frequency',
+    read_dumped_gr=.true.,
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    diff_start_file="${SMEAR_EPIQ_hot}0002epiq.in"
+    elphmat_dir="${ELPH_DIR}",
+    use_ws_distance=.true.
+&end
+
+&electrons
+    ngauss=1,
+    sigma_min=$TEMP_EPIQ, sigma_max=$TEMP_END_EPIQ, nsigma=$NSIGMA,
+    ef_from_input=.false.,
+    thr_compute_k=100.0,
+&end
+&phonons
+    Fourier_interp_dyn=.false.,
+    read_modes=.false.,
+    write_dyn=.true.,
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    acoustic_sum_rule=.false.,
+  &end
+
+K-POINTS
+file-tpiba
+${HOME_DIR}/tutorials/${NAME}/automatic_run/k_mesh_small.dat
+
+q-points
+crystal
+EOF
+
+    cat > path.json << EOF
+{
+    "Npt_n": 10,
+    "x_n": [
+        [ 0,     0.0,    0 ],
+        [ 0,     0.0,    0.5]
+    ],
+    "label": [ "\$\\\\Gamma\$", "\$A\$"]    
+}
+EOF
+    echo "python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath"
+    python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath 
+    check_failure $?
+
+    cat epiq.kpath >> ${NAME}.${CALC}.in
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND -inp ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+        $EPIQ_COMMAND -inp ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+        check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds ">>${NAME}.${CALC}.out
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+
+fi
+
+if [ "1" = "$DENSE_FREQ_NA" ];
+then
+    #----------------------------------------
+    CALC='dense_freq' 
+    TMP_DIR=${EPIQ_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+
+   cat > ${NAME}.${CALC}.in << EOF
+&control
+    prefix='${NAME}',
+    calculation='phonon_frequency_na_only',
+    dump_gR=.false.,
+    read_dumped_gr=.true.,
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    diff_start_file="${SMEAR_EPIQ_hot}0002epiq.in"
+    elphmat_dir="${ELPH_DIR}"
+    freq_min=${FREQ_MIN},freq_max=${FREQ_MIN},nfreq=1,
+    broad_min=$BROAD_MIN,broad_max=$BROAD_MIN,nbroad=1
+    freq_broad_units="ryd"
+
+&end
+
+&electrons
+    theta=300.0,
+    ngauss=1,
+    sigma_min=$TEMP_EPIQ, sigma_max=$TEMP_END_EPIQ, nsigma=$NSIGMA,
+    ef_from_input=.false.,
+    thr_compute_k=100.0,
+&end
+&phonons
+    !nsigma_na=1,sigma_na=$BROAD_MIN, omega_na=${FREQ_MIN},
+    Fourier_interp_dyn=.false.,
+    read_modes=.false.,
+    ph_irr_dyn_prefix='${ELPH_DIR}/dynq',
+    write_dyn=.true.,
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    acoustic_sum_rule=.false.,
+  &end
+
+k-points
+automatic
+${KPOINTS_EPIQ[@]} 0 0 0 
+
+q-points
+crystal
+EOF
+
+#3
+#0.0    0.0    0.0    1
+#0.0    0.0    0.03333333333333333    1
+#0.0    0.0    0.5    1
+
+    cat epiq.kpath >> ${NAME}.${CALC}.in
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND < ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+        $EPIQ_COMMAND -inp ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+        check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds ">>${NAME}.${CALC}.out
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+
+fi
+
+
+if [ "1" = "$EPIQ_LW" ];
+then
+    #----------------------------------------
+    CALC='epiq_lw' 
+    TMP_DIR=${EPIQ_DIR} 
+    cd $TMP_DIR
+    #----------------------------------------
+
+    clean_and_backup ${NAME}.${CALC}.in
+    clean_and_backup ${NAME}.${CALC}.out
+
+
+
+   cat > ${NAME}.${CALC}.in << EOF
+&control
+    prefix='${NAME}',
+    calculation='ph_linewidth',
+    dump_gR=.false.,
+    read_dumped_gr=.true.,
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    elphmat_dir="${ELPH_DIR}"
+    freq_min=${FREQ_MIN},freq_max=${FREQ_MIN},nfreq=1,
+    broad_min=$BROAD_MIN,broad_max=$BROAD_MIN,nbroad=1
+    freq_broad_units="ryd"
+&end
+
+&electrons
+    theta=300.0,
+    ngauss=1,
+    sigma_min=$TEMP_EPIQ, sigma_max=$TEMP_END_EPIQ, nsigma=$NSIGMA,
+    efermi=7.5375,
+    ef_from_input=.false.,
+    thr_compute_k=0.03,
+&end
+&phonons
+    ngauss_ph=1, sigma_ph=${SMEAR_EPIQ_hot}, 
+    Fourier_interp_dyn=.true.,
+    read_modes=.true.,
+    ph_irr_dyn_prefix='${ELPH_DIR}/dynq',
+    write_dyn=.true.,
+    nq1=${KPOINTS_NSCF[0]},nq2=${KPOINTS_NSCF[1]},nq3=${KPOINTS_NSCF[2]},
+    acoustic_sum_rule=.false.,
+  &end
+k-points
+automatic
+${KPOINTS_EPIQ[0]} ${KPOINTS_EPIQ[1]} ${KPOINTS_EPIQ[2]}  0 0 0 
+
+q-points
+crystal
+EOF
+
+
+    cat > path.json << EOF
+{
+    "Npt_n":3,
+    "x_n": [
+        [ 0,     0,      0 ],
+        [ 0,     0,      0.5 ]
+    ]
+}
+EOF
+    echo "python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath"
+    python3 ${AUXBIN_DIR}/kpath.py path.json > epiq.kpath
+    check_failure $?
+    cat epiq.kpath >> ${NAME}.${CALC}.in
+
+    $ECHO "  running ${CALC}: " $(date +"%T of %d-%m-%Y... ")
+    $ECHO "    $EPIQ_COMMAND <  ${NAME}.${CALC}.in > ${NAME}.${CALC}.out"
+    $ECHO "    tmp_dir = $TMP_DIR" 
+
+    TIME=$SECONDS
+    $EPIQ_COMMAND -i  ${NAME}.${CALC}.in > ${NAME}.${CALC}.out
+    check_failure $?
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds "
+    $ECHO "    Time required:\t $(( ($SECONDS- $TIME)/60 ))   minutes and $(( ($SECONDS-$TIME)%60)) seconds ">>${NAME}.${CALC}.out
+    $ECHO "  done"
+
+    cd $OUT_DIR
+    if [ "0" = "$DEBUG" ];
+    then
+        cp $REDIR1 $TMP_DIR
+        cp $REDIR2 $TMP_DIR
+    fi
+
+
+
+fi
+
+
+#===================
+#===================
+#===================
+
+
+$ECHO
+$ECHO "$NAME simulation ended"
+
+if [ "0" = "$DEBUG" ];
+then
+    mv  $REDIR1 $TMP_DIR
+    mv  $REDIR2 $TMP_DIR
+fi
+
+
+mute off

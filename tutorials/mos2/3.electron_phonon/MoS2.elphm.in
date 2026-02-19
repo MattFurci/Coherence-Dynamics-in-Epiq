@@ -1,0 +1,28 @@
+MoS2
+ &inputph
+amass(1)=95.95
+amass(2)= 32.065
+    prefix='MoS2',
+    fildyn='dynq',
+    fildvscf='dvscf',
+    outdir='./tmp/',
+    tr2_ph=1.0d-16,
+    trans=.false.,
+    epsil=.false.,
+    nk1=8,
+    nk2=8,
+    nk3=1,
+    electron_phonon='Wannier',
+    dvscf_star%dir='../2.phonons/Rotated_DVSCF',
+    dvscf_star%basis='cartesian',
+    dvscf_star%ext='dvscf',
+    ldisp=.true.,
+    elph_nbnd_min=1,
+    elph_nbnd_max=17,
+    nq1=8,
+    nq2=8,
+    nq3=1,
+    start_q=1,
+    last_q=64,
+ &end 
+

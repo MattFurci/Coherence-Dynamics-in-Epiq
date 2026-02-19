@@ -1,0 +1,30 @@
+ &control
+    dump_gR=.false.,
+    read_dumped_gr=.true.,
+prefix='MgB2',
+    calculation='ph_linewidth',
+    &end
+ &electrons
+    theta=300.0,
+    ngauss=0,
+    sigma_min=0.01,
+    sigma_max=0.02
+    nsigma=2,
+    efermi=7.5375,
+    ef_from_input=.false.,
+    thr_compute_k=0.03,
+    &end
+ &phonons
+    read_modes=.false.,
+    Fourier_interp_dyn=.true.,
+    acoustic_sum_rule=.true.,
+    nq1=6,
+    nq2=6,
+    nq3=4,
+    &end
+k-points
+automatic
+18 18 12  0  0  0
+q-points
+automatic
+12 12 8 0 0 0

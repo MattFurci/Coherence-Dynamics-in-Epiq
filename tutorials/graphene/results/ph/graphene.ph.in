@@ -1,0 +1,18 @@
+PH of graphene 
+&INPUTPH
+          outdir = '/home/babby/epiq_tutorial_test//tutorials/graphene/results/ph/',
+          prefix = 'graphene' ,
+          tr2_ph = 1.0d-12 , 
+       !verbosity = 'high' ,
+          fildyn = 'dynq',
+        fildvscf = 'dvscf_',
+         fildrho = 'drho',
+           trans = .true.,
+           epsil = .false.,
+           ldisp = .true.,
+ dvscf_star%open = .true.,
+dvscf_star%basis = "cartesian",
+    nq1=6,nq2=6,nq3=1,
+    !start_q=1,!
+    !last_q=7, !36
+ /

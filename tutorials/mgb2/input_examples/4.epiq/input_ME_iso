@@ -1,0 +1,19 @@
+   &input_me
+    typical_freq=-100
+    nenergy=999 ,
+    nom=512, ! number of Matsubara frequencies
+    nkz=1,
+    theta=10,
+    Gap_init=0.05,
+    initialize='step',
+    threashold=0.0001,
+    nitermax=-10,
+    mustar=0.1, 
+    prefix='MgB2',
+    afname='a2F.d',
+    cut_low_E_modes=.false.,
+    e_cut=0.0, 
+    verbosity=.true.,
+   &end
+
+

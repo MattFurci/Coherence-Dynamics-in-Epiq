@@ -1,0 +1,9 @@
+&inputpp
+   outdir = './tmp'
+   prefix = 'MoS2'
+   seedname = 'MoS2'
+   write_mmn = .true.
+   write_amn = .true.
+   write_spn = .true.
+   write_unk = .false.
+/

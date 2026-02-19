@@ -1,0 +1,12 @@
+&input_a2F
+prefix='MgB2'
+omega_min=0
+lkp_sequential=.true.
+omega_max=60
+nsigma=2
+nom=1000
+chosen_sigma=0.01
+&end
+AUTOMATIC
+12 12 8 0 0 0
+

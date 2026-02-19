@@ -1,0 +1,349 @@
+!    EPIq v 1.2, Electron-phonon interaction over k and q points
+!    Authors : Matteo Calandra, Gianni Profeta, Francesco Mauri, Giulio Volpato,
+!    Nathalie Vast, Jelena Sjakste, Francesco Macheda, Giovanni Marini, Guglielmo Marchese
+
+!    This program is free software: you can redistribute it and/or modify
+!    it under the terms of the GNU General Public License as published by
+!    the Free Software Foundation, either version 3 of the License, or
+!    (at your option) any later version.
+
+!    This program is distributed in the hope that it will be useful,
+!    but WITHOUT ANY WARRANTY; without even the implied warranty of
+!    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+!    GNU General Public License for more details.
+
+!    You should have received a copy of the GNU General Public License
+!    along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+!This module is adapted from wannier90
+!slightly modified by babby for EPIq compatibility
+!
+!
+
+
+module w90_ws_distance_q
+  !! This module computes the optimal Wigner-Seitz cell around each Wannier
+  !! function to use for interpolation.
+  use w90_constants, only: dp
+  
+  !babby
+  use wannier_window, only:  ws_distance_tol, ws_search_size
+  use input_param, only: use_ws_distance
+
+  implicit none
+
+  private
+  !
+  public :: ws_translate_dist_q, clean_ws_translate_q, ws_write_vec_q
+  !
+  integer, public, save, allocatable :: irdist_ws_q(:, :, :, :, :)!(3,ndegenx,num_wann,num_wann,nrpts)
+  !! The integer number of unit cells to shift Wannier function j to put its centre
+  !! inside the Wigner-Seitz of wannier function i. If several shifts are
+  !! equivalent (i.e. they take the function on the edge of the WS) they are
+  !! all listed. First index: xyz, second index: number of degenerate shifts,
+  !! third and fourth indices: i,j; fifth index: index on the R vector.
+  real(DP), public, save, allocatable :: crdist_ws_q(:, :, :, :, :)!(3,ndegenx,num_wann,num_wann,nrpts)
+  !! Cartesian version if irdist_ws, in angstrom
+  integer, public, save, allocatable :: wdist_ndeg_q(:, :, :)!(num_wann,num_wann,nrpts)
+  !! The number of equivalent vectors for each set of (i,j,R) (that is, loops on
+  !! the second index of irdist_ws(:,:,i,j,R) go from 1 to wdist_ndeg(i,j,R))
+  !
+  logical, public, save :: done_ws_distance_q = .false.
+  !! Global variable to know if the properties were already calculated, and avoid
+  !! recalculating them when the [[ws_translate_dist]] function is called multiple times
+
+  integer, parameter :: ndegenx_q = 8
+  !! max number of unit cells that can touch
+  !! in a single point (i.e.  vertex of cube)
+
+contains
+
+! Short documentation follows, for a longer explanation see the documentation
+! of the use_ws_distance variable in the user guide.
+!
+! Some comments:
+! 1. This computation is done independently on all processors (when run in
+!    parallel). I think this shouldn't do a problem as the math is fairly simple
+!    and uses data already broadcasted (integer values, and the
+!    wannier_centres), but if there is the risk of having different
+!    degeneracies or similar things on different MPI processors, we should
+!    probably think to do the math on node 0, and then broadcast results.
+
+  subroutine ws_translate_dist_q(nrpts, irvec, force_recompute)
+    !! Find the supercell translation (i.e. the translation by a integer number of
+    !! supercell vectors, the supercell being defined by the mp_grid) that
+    !! minimizes the distance between two given Wannier functions, i and j,
+    !! the first in unit cell 0, the other in unit cell R.
+    !! I.e., we find the translation to put WF j in the Wigner-Seitz of WF i.
+    !! We also look for the number of equivalent translation, that happen when w_j,R
+    !! is on the edge of the WS of w_i,0. The results are stored in global
+    !! arrays wdist_ndeg, irdist_ws, crdist_ws.
+
+    !babby
+    use input_param, only: use_ws_distance,real_lattice, recip_lattice
+    use wannier_window, only: num_wann, wannier_centres
+    !translation_centre_frac, automatic_translation,lenconfac
+    use io_var, only: stdout,io_error
+    use utility, only: utility_cart_to_frac, utility_frac_to_cart
+
+    implicit none
+
+    integer, intent(in) :: nrpts
+    integer, intent(in) :: irvec(3, nrpts)
+    logical, optional, intent(in):: force_recompute ! set to true to force recomputing everything
+
+    ! <<<local variables>>>
+    integer  :: iw, jw, ideg, ir, ierr
+    integer :: shifts(3, ndegenx_q)
+    real(DP) :: irvec_cart(3), tmp(3), tmp_frac(3), R_out(3, ndegenx_q)
+
+    ! The subroutine does nothing if called more than once, which may
+    ! not be the best thing if you invoke it while the WFs are moving
+    if (present(force_recompute)) then
+      if (force_recompute) then
+        call clean_ws_translate_q()
+      endif
+    endif
+    if (done_ws_distance_q) return
+    done_ws_distance_q = .true.
+
+    if (ndegenx_q*num_wann*nrpts <= 0) then
+      call io_error("unexpected dimensions in ws_translate_dist")
+    end if
+
+    allocate (irdist_ws_q(3, ndegenx_q, num_wann, num_wann, nrpts), stat=ierr)
+    if (ierr /= 0) call io_error('Error in allocating irdist_ws in ws_translate_dist')
+    allocate (crdist_ws_q(3, ndegenx_q, num_wann, num_wann, nrpts), stat=ierr)
+    if (ierr /= 0) call io_error('Error in allocating crdist_ws in ws_translate_dist')
+    allocate (wdist_ndeg_q(num_wann, num_wann, nrpts), stat=ierr)
+    if (ierr /= 0) call io_error('Error in allocating wcenter_ndeg in ws_translate_dist')
+
+    !translation_centre_frac = 0._dp
+    wdist_ndeg_q = 0
+    irdist_ws_q = 0
+    crdist_ws_q = 0
+
+    do ir = 1, nrpts
+      do jw = 1, num_wann
+        do iw = 1, num_wann
+          call utility_frac_to_cart(REAL(irvec(:, ir), kind=dp), irvec_cart, real_lattice)
+          ! function IW translated in the Wigner-Size around function JW
+          ! and also find its degeneracy, and the integer shifts needed
+          ! to identify it
+          ! Note: the routine outputs R_out, but we don't really need it
+          ! This is kept in case in the future we might want to use it
+          ! R_out contains the actual vector between the two WFs. We
+          ! calculate instead crdist_ws, that is the Bravais lattice vector
+          ! between two supercell lattices, that is the only one we need
+          ! later for interpolation etc.
+          CALL R_wz_sc(-wannier_centres(:, iw) &
+                       + (irvec_cart + wannier_centres(:, jw)), (/0._dp, 0._dp, 0._dp/), &
+                       wdist_ndeg_q(iw, jw, ir), R_out, shifts)
+          do ideg = 1, wdist_ndeg_q(iw, jw, ir)
+            irdist_ws_q(:, ideg, iw, jw, ir) = irvec(:, ir) + shifts(:, ideg)
+            tmp_frac = REAL(irdist_ws_q(:, ideg, iw, jw, ir), kind=dp)
+            CALL utility_frac_to_cart(tmp_frac, tmp, real_lattice)
+            crdist_ws_q(:, ideg, iw, jw, ir) = tmp
+          enddo
+        enddo
+      enddo
+    enddo
+  end subroutine ws_translate_dist_q
+
+  subroutine R_wz_sc(R_in, R0, ndeg, R_out, shifts)
+    !! Put R_in in the Wigner-Seitz cell centered around R0,
+    !! and find all equivalent vectors to this (i.e., with same distance).
+    !! Return their coordinates and the degeneracy, as well as the integer
+    !! shifts needed to get the vector (these are always multiples of
+    !! the mp_grid, i.e. they are supercell displacements in the large supercell)
+
+    !babby
+    !use w90_parameters, only: real_lattice, recip_lattice, mp_grid
+    use wannier_window, only: mp_grid
+    use input_param, only: real_lattice, recip_lattice
+    
+    use utility, only: utility_cart_to_frac, utility_frac_to_cart
+    use io_var, only: stdout,io_error
+    implicit none
+    real(DP), intent(in) :: R_in(3)
+    real(DP), intent(in) :: R0(3)
+    integer, intent(out) :: ndeg
+    real(DP), intent(out) :: R_out(3, ndegenx_q)
+    integer, intent(out) :: shifts(3, ndegenx_q)
+
+    real(DP) :: R(3), R_f(3), R_in_f(3), R_bz(3), mod2_R_bz
+    integer :: i, j, k
+
+
+    ! init
+    ndeg = 0
+    R_out = 0._dp
+    shifts = 0
+    R_bz = R_in
+    mod2_R_bz = SUM((R_bz - R0)**2)
+    !
+    ! take R_bz to cryst(frac) coord for translating
+    call utility_cart_to_frac(R_bz, R_in_f, recip_lattice)
+
+    !write(*,*) '======', real_lattice_ww
+
+    ! In this first loop, I just look for the shortest vector that I obtain
+    ! by trying to displace the second Wannier function by all
+    ! 'large-supercell' vectors
+    ! The size of the supercell, controlled by ws_search_size,
+    ! is incremented by one unit in order to account for WFs whose centre
+    ! wanders away from the modified reference unit cell
+    do i = -ws_search_size(1) - 1, ws_search_size(1) + 1
+      do j = -ws_search_size(2) - 1, ws_search_size(2) + 1
+        do k = -ws_search_size(3) - 1, ws_search_size(3) + 1
+
+          R_f = R_in_f + REAL((/i*mp_grid(1), j*mp_grid(2), k*mp_grid(3)/), &
+                              kind=DP)
+          call utility_frac_to_cart(R_f, R, real_lattice)
+
+          if (SUM((R - R0)**2) < mod2_R_bz) then
+            R_bz = R
+            mod2_R_bz = SUM((R_bz - R0)**2)
+            ! I start to set a first shift that is applied to get R_bz.
+            ! Note: I reset these every time I find a smaller vector.
+            !
+            ! At this stage, this is the same for all potentially degenerate
+            ! points (hence the use of : in shifts(1,:), for instance)
+            ! In the second loop below, this shift will be added to the
+            ! additional shift that differs for each degenerate but
+            ! equivalent point
+            shifts(1, :) = i*mp_grid(1)
+            shifts(2, :) = j*mp_grid(2)
+            shifts(3, :) = k*mp_grid(3)
+          endif
+        enddo
+      enddo
+    enddo
+
+    ! Now, second loop to find the list of R_out that differ from R_in
+    ! by a large-supercell lattice vector and are equally distant from R0
+    ! (i.e. that are on the edges of the WS cell centered on R0)
+    ! As above, the size of the supercell, controlled by ws_search_size,
+    ! is incremented by one unit in order to account for WFs whose centre
+    ! wanders away from the modified reference unit cell
+
+    ! I start from the last R_bz found
+    mod2_R_bz = SUM((R_bz - R0)**2)
+
+    ! check if R0 and R_in are the same vector
+    if (mod2_R_bz < ws_distance_tol**2) then
+      ndeg = 1
+      R_out(:, 1) = R0
+      ! I can safely return as 'shifts' is already set
+      return
+    endif
+    !
+    ! take R_bz to cryst(frac) coord for translating
+    call utility_cart_to_frac(R_bz, R_in_f, recip_lattice)
+
+    do i = -ws_search_size(1) - 1, ws_search_size(1) + 1
+      do j = -ws_search_size(2) - 1, ws_search_size(2) + 1
+        do k = -ws_search_size(3) - 1, ws_search_size(3) + 1
+
+          R_f = R_in_f + REAL((/i*mp_grid(1), j*mp_grid(2), k*mp_grid(3)/), &
+                              kind=DP)
+          call utility_frac_to_cart(R_f, R, real_lattice)
+
+          if (ABS(SQRT(SUM((R - R0)**2)) - SQRT(mod2_R_bz)) < ws_distance_tol) then
+            ndeg = ndeg + 1
+            IF (ndeg > ndegenx_q) then
+              call io_error("surprising ndeg, I wouldn't expect a degeneracy larger than 8...")
+            END IF
+            R_out(:, ndeg) = R
+            ! I return/update also the shifts. Note that I have to sum these
+            ! to the previous value since in this second loop I am using
+            ! R_bz (from the first loop) as the 'central' reference point,
+            ! that is already shifted by shift(:,ndeg)
+            shifts(1, ndeg) = shifts(1, ndeg) + i*mp_grid(1)
+            shifts(2, ndeg) = shifts(2, ndeg) + j*mp_grid(2)
+            shifts(3, ndeg) = shifts(3, ndeg) + k*mp_grid(3)
+          endif
+
+        enddo
+      enddo
+    enddo
+    !====================================================!
+  end subroutine R_wz_sc
+  !====================================================!
+
+  !====================================================!
+  subroutine ws_write_vec_q(nrpts, irvec)
+    !! Write to file the lattice vectors of the superlattice
+    !! to be added to R vector in seedname_hr.dat, seedname_rmn.dat, etc.
+    !! in order to have the second Wannier function inside the WS cell
+    !! of the first one.
+
+    use io_var, only: stdout,io_error, io_stopwatch, io_file_unit, &
+      seedname, io_date
+    !use w90_parameters, only: num_wann
+    use wannier_window, only: num_wann
+
+    implicit none
+
+    integer, intent(in) :: nrpts
+    integer, intent(in) :: irvec(3, nrpts)
+    integer:: irpt, iw, jw, ideg, file_unit
+    character(len=100) :: header
+    character(len=9)  :: cdate, ctime
+
+    file_unit = io_file_unit()
+    call io_date(cdate, ctime)
+
+    open (file_unit, file=trim(seedname)//'_wsvec.dat', form='formatted', &
+          status='unknown', err=101)
+
+    if (use_ws_distance) then
+      header = '## written on '//cdate//' at '//ctime//' with use_ws_distance=.true.'
+      write (file_unit, '(A)') trim(header)
+
+      do irpt = 1, nrpts
+        do iw = 1, num_wann
+          do jw = 1, num_wann
+            write (file_unit, '(5I5)') irvec(:, irpt), iw, jw
+            write (file_unit, '(I5)') wdist_ndeg_q(iw, jw, irpt)
+            do ideg = 1, wdist_ndeg_q(iw, jw, irpt)
+              write (file_unit, '(5I5,2F12.6,I5)') irdist_ws_q(:, ideg, iw, jw, irpt) - &
+                irvec(:, irpt)
+            end do
+          end do
+        end do
+      end do
+    else
+      header = '## written on '//cdate//' at '//ctime//' with use_ws_distance=.false.'
+      write (file_unit, '(A)') trim(header)
+
+      do irpt = 1, nrpts
+        do iw = 1, num_wann
+          do jw = 1, num_wann
+            write (file_unit, '(5I5)') irvec(:, irpt), &
+              iw, jw
+            write (file_unit, '(I5)') 1
+            write (file_unit, '(3I5)') 0, 0, 0
+          end do
+        end do
+      end do
+    end if
+
+    close (file_unit)
+    return
+
+101 call io_error('Error: ws_write_vec: problem opening file '//trim(seedname)//'_ws_vec.dat')
+    !====================================================!
+  end subroutine ws_write_vec_q
+  !====================================================!
+  !====================================================!
+  subroutine clean_ws_translate_q()
+    !====================================================!
+    implicit none
+    done_ws_distance_q = .false.
+    if (allocated(irdist_ws_q)) deallocate (irdist_ws_q)
+    if (allocated(wdist_ndeg_q)) deallocate (wdist_ndeg_q)
+    if (allocated(crdist_ws_q)) deallocate (crdist_ws_q)
+    !====================================================!
+  end subroutine clean_ws_translate_q
+end module w90_ws_distance_q

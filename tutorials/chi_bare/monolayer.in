@@ -1,0 +1,22 @@
+ &input_chi
+   prefix = 'monolayer',
+   theta=100,
+   sigma_min=0.005,
+   sigma_max=0.005,
+   nsigma=1,
+   sigma_dos_min=0.1,
+   sigma_dos_max=0.1,
+   nsigma_dos=1,
+   ngauss=0,
+   xq_mom(1)=0.1000000,
+   xq_mom(2)=0.0000000,
+   xq_mom(3)=0.0000000,
+   lchimat=.false.,
+   ef_from_input=.true.,
+   efermi=1.3878,
+   E_min=0d0,
+   E_max=1d0,
+   npoints=50,
+ &end
+automatic 
+100 100 1 0 0 0 

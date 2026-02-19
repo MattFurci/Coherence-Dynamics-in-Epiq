@@ -1,0 +1,56 @@
+&control
+     dump_gR=.false.
+     read_dumped_gr=.true.
+     prefix='SnSe_0.03',
+     calculation='coherences'
+&end
+&electrons
+     ngauss=-1,
+     sigma_min=0.001,
+     sigma_max=0.001,
+     nsigma=1,
+     wan_start=13, 
+     wan_end=18
+&end
+&phonons
+     read_modes=.false.,
+     Fourier_interp_dyn=.true.,
+     acoustic_sum_rule=.true., 
+     nq1=3,
+     nq2=8,
+     nq3=8,
+     atoms_nmbr=8
+&end
+&coherences
+     prefix_ground='SnSe_0.0'
+     prefix_photo='SnSe_0.03',
+     transient_time=100,
+     tot_time=1000,
+     timestep=0.001,
+     theta_el=500.0,
+     theta_ph=300.0,
+     thr_coh=1.0E-08,
+     integrator='RKDP54', !'RK2', ! 'RK4',
+     read_photo_phonons=.true.,
+     atoms_nmbr_photo=2,
+     nq1_photo=3, 
+     nq2_photo=8, 
+     nq3_photo=8,
+     idx_wann_val=16,
+     efermi_val=8.411, 
+     efermi_cond=9.6262,  
+     coh_file_prefix='snse_0.0_0.03',
+     tds_file_prefix='tds_snse_0.0_0.03',
+     scatt_type='x'
+     outdir='$curr'
+&end
+K-POINTS
+automatic
+20 20 20 0 0 0
+Q-POINTS
+crystal
+4
+-3.17  1.00  1.00 1.0
+-3.33  1.00  1.00 1.0
+-3.67  1.00  1.00 1.0
+-3.83  1.00  1.00 1.0

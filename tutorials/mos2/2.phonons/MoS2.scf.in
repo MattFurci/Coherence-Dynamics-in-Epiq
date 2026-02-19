@@ -1,0 +1,48 @@
+ &control
+    calculation = 'scf'
+    restart_mode='from_scratch',
+    prefix='MoS2',
+    tprnfor = .true.
+    pseudo_dir = '../pseudo/',
+    outdir='./tmp/',
+    verbosity='high'
+    wf_collect=.true.
+    tstress=.true.
+    forc_conv_thr=1.0D-5
+ /
+ &system
+    ibrav=  4,
+    celldm(1)=5.9715314 !1.889725989,
+    celldm(3)=6.057564792
+    nat=  3,
+    tot_charge=-0.1
+    ntyp= 2,
+    ecutwfc = 80.0,
+    occupations="smearing",
+    degauss=0.01,
+    smearing="m-p",
+    assume_isolated='2D'
+ /
+ &electrons
+    diagonalization='david'
+    startingpot='file'
+    mixing_mode = 'plain'
+    mixing_beta = 0.2
+    conv_thr =  1.0d-10
+    electron_maxstep=200
+ /
+ &ions
+ /
+ &cell
+cell_dofree='2Dxy'
+/
+ATOMIC_SPECIES
+Mo 95.95 Mo.upf
+S 32.065 S.upf
+ATOMIC_POSITIONS crystal
+Mo            0.3333333000        0.6666666000       -0.0033213037
+S             0.6666667000        0.3333334000        0.0789926894
+S             0.6666667000        0.3333334000       -0.0856352857
+K_POINTS automatic
+16 16 1 0 0 0
+

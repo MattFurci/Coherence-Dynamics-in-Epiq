@@ -1,0 +1,8 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '../bin/plot_ME_fs.x'
+relocations:
+  - { offsetInCU: 0x192, offset: 0x192, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x0, symBinAddr: 0x10000176C, symSize: 0x5288 }
+  - { offsetInCU: 0x42, offset: 0x42, size: 0x8, addend: 0x0, symName: _main, symObjAddr: 0x5288, symBinAddr: 0x1000069F4, symSize: 0x3C }
+  - { offsetInCU: 0x99, offset: 0x99, size: 0x8, addend: 0x0, symName: _MAIN__, symObjAddr: 0x0, symBinAddr: 0x10000176C, symSize: 0x5288 }
+...

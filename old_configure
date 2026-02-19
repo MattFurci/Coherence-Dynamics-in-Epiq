@@ -1,0 +1,93 @@
+echo 
+echo "++++++++++++++++"
+echo "Welcome to EPIq!"
+echo "++++++++++++++++"
+echo "This is a very simple configure file that only create a template for the make.sys file."
+echo "Modify the make.sys file according to your system configuration!"
+echo
+
+# run from directory where this script is
+auxdir=`echo $0 | sed 's/\(.*\)\/.*/\1/'` # extract pathname
+cd $auxdir
+
+
+MPF90="mpif90"
+F90="gfortran"
+
+LIBDIR="/usr/local/lib"
+LIBS=" -llapack -lblas"
+FGDB="-C  -ffree-line-length-none -fallow-argument-mismatch"
+
+LIBDIR_GUESS="/usr/local/lib/x86_64-linux-gnu/" # most ubuntu environment
+LIBDIR_GUESS="/usr/local/lib/" 			        # most linux environment
+LIBDIR_GUESS="/usr/lib/x86_64-linux-gnu/" 	    # windows ubuntu environment
+
+echo "If your system is ubuntu,"
+echo "this script can likely give you a custom template."
+echo "Otherwise, this script can give you only template."
+echo
+
+echo 'fortran compiler'
+res=$(find $LIBDIR_GUESS* -iname '*gfortran*' | wc -l)
+if [ $res -ne 0 ]; then
+    F90='gfortran'
+    MPF90="mpif90"
+    LIBS=""
+fi
+
+res=$(find $LIBDIR_GUESS* -iname '*ifort*' | wc -l)
+if [ $res -ne 0 ]; then
+    F90='ifort'
+    MPF90="mpiifort"
+fi
+
+echo 'blas compiler'
+
+res=$(find $LIBDIR_GUESS* -iname 'libblas*' | wc -l)
+if [ $res -ne 0 ]; then
+    LIBS=" -lblas"
+    LIBDIR=`find $LIBDIR_GUESS* -iname 'libblas*' | head -n 1 | sed 's/\(.*\)\/.*/\1/'`
+
+fi
+
+
+res=$(find $LIBDIR_GUESS* -iname 'liblapack*' | wc -l)
+if [ $res -ne 0 ]; then
+    LIBS="$LIBS  -llapack"
+    LIBDIR=`find $LIBDIR_GUESS* -iname 'liblapack*' | head -n 1 | sed 's/\(.*\)\/.*/\1/'`
+fi
+
+
+
+FGDB="-C -ffree-line-length-none -fallow-argument-mismatch"
+gf90_ver="$( gfortran --version | head -n1| awk '{print $NF}' | sed 's/\..*//' )"
+if [  $gf90_ver -lt 10 ]; then
+    FGDB="-C  -ffree-line-length-none -Wno-argument-mismatch"
+fi
+
+
+
+
+cat > make.sys << EOF
+#=======================
+# COMPILER
+#=======================
+MPF90         =  $MPF90
+F90           = $F90
+
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+LIBDIR = $LIBDIR
+LIBS = -L\$(LIBDIR)  $LIBS
+
+#========
+# OPTIONS
+#========
+FCOPTS = $FGDB 
+LDOPTS = $FGDB 
+
+EOF
+
+cat  make.sys 
+

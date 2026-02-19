@@ -1,0 +1,9 @@
+ test
+ &input
+  fildyn = 'dynq',
+   flfrc = 'flfrc.d',
+ ! prefix = 'graphene'
+ loto_2d =.false.
+    zasr = 'simple'
+    la2F = .false.
+&end

@@ -1,0 +1,10 @@
+! parameter of the SCF DFPT calculation useful for EPIq
+&diff_start_param
+   efermi=-2.3,
+   nel_r=    18.100000,
+   ngauss_ph=1, sigma_ph=0.01,
+/
+KPOINTS
+automatic
+16 16 1 0 0 0
+

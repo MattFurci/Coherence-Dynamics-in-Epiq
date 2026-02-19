@@ -1,0 +1,40 @@
+     Waiting for input...
+     _/_/_/_/  _/_/_/    _/_/_/                     
+    _/        _/    _/    _/          _/_/_/        
+   _/_/_/    _/_/_/      _/        _/    _/         
+  _/        _/          _/        _/    _/          
+ _/_/_/_/  _/        _/_/_/        _/_/_/           
+                                      _/            
+                                     _/        1.2  
+
+ Electron-Phonon wannier Interpolation over k and q-points 
+                                              ^^^ 
+
+ ideated by Matteo Calandra, Gianni Profeta and Francesco Mauri, Giulio Volpato
+ maintained by Guglielmo Marchese, Giovanni Marini
+ developers: M. Calandra, F. Macheda, G. Marchese, G. Marini,
+             F. Mauri, G. Volpato, G. Profeta, J. Sjakste, N. Vast
+
+  Please cite: 
+
+ [1] G. Marini, G. Marchese et al.
+      "EPIq: An open-source software for the calculation
+      of electron-phonon interaction related properties"
+      Computer Physics Communications
+      Volume 295, February 2024, 108950
+
+ [2] "Adiabatic and nonadiabatic phonon dispersion
+      in a Wannier function approach"       
+      M. Calandra, G. Profeta and F. Mauri         
+      Phys. Rev. B 82, 165111 (2010)               
+
+ [3] P. Giannozzi et al., 
+     J. Phys.:Condens. Matter 21 395502 (2009)
+     http://www.quantum-espresso.org
+
+ [4] A. A. Mostofi, J. R. Yates,                
+     N. Marzari, I. Souza and D. Vanderbilt,    
+     http://www.wannier.org/                    
+
+
+ G H file : G_and_H.bin

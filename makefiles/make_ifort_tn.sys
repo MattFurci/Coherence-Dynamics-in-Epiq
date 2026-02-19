@@ -1,0 +1,20 @@
+#===================
+# g95
+#===================
+MPF90         = mpiifort 
+F90           = ifort 
+
+#========================================================
+# Intel mkl libraries. Set LIBPATH if not in default path
+#========================================================
+                                                                                                                                     
+LIBS =   -L/apps/Intel_parallel_studio_xe_2018_update2/mkl/lib/intel64 -lmkl_intel_lp64  -lmkl_sequential -lmkl_core
+
+
+#========
+# OPTIONS
+#========
+
+FCOPTS = -O2 -assume byterecl -g -traceback -no-wrap-margin
+LDOPTS = $(FCOPTS)
+

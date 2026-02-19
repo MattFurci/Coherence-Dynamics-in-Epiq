@@ -1,0 +1,71 @@
+graphene:
+
+Summary of physical properties of current SCF for graphene:
+	Smear	Pw_cut	Rho_cut	Kpoints	Nbands	Energy	Press	 Efermi 
+	 	  	  	  	  	 	  	 
+(Scf data in /home/babby/epiq_tutorial_test//tutorials/graphene/results/scf)
+
+starting in /home/babby/epiq_tutorial_test//tutorials/graphene/results
+
+Running ph2EPIq calculation for graphene.
+
+  WARN: /home/babby/epiq_tutorial_test//tutorials/graphene/results/scf has to be created
+  running scf:  10:23:06 of 20-09-2022...
+    mpirun -np 8 /home/babby/qe71/qe71_fixepiq/bin/pw.x  -nk 8  -nb 1 -nt 1 -nd 1 < graphene.scf.in > graphene.scf.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/scf
+    alat= , smearing = 0.025, pw_cut = 55, rho_cut = 4 kpoints = ... 
+ done
+    Time required:	 0   minutes and 13 seconds 
+  done
+    SMEAR PW_CUT RHO_CUT KPOINTS energy press
+    0.025 55 4 282 -24.08294723 -11.27
+ done
+/home/babby
+
+  WARN: /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_bands has to be created
+ done
+  running bands:  10:23:19 of 20-09-2022...
+    mpirun -np 8 /home/babby/qe71/qe71_fixepiq/bin/pw.x  -nk 8  -nb 1 -nt 1 -nd 1 < graphene.bands.in > graphene.bands.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_bands
+ done
+    Time required:	 0   minutes and 47 seconds 
+  done
+  running bands2:  10:24:06 of 20-09-2022...
+    mpirun -np 8 /home/babby/qe71/qe71_fixepiq/bin/bands.x  -nk 8  -nb 1 -nt 1 -nd 1 < graphene.bands2.in > graphene.bands2.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_bands
+ done
+    Time required:	 0   minutes and 7 seconds 
+  done
+/home/babby
+
+  WARN: /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_wann has to be created
+ done
+  running nscf:  10:24:13 of 20-09-2022...
+    mpirun -np 8 /home/babby/qe71/qe71_fixepiq/bin/pw.x  -nk 8  -nb 1 -nt 1 -nd 1 < graphene.nscf.in > graphene.nscf.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_wann
+ done
+    Time required:	 0   minutes and 12 seconds 
+  done
+/home/babby
+
+  WARN: /home/babby/epiq_tutorial_test//tutorials/graphene/results/wannier has to be created
+ done
+/home/babby
+  running WAN_PP:  10:24:26 of 20-09-2022...
+    /home/babby/wannier3.1/wannier90.x -pp graphene.win
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/wannier
+ done
+    Time required:	 0   minutes and 0 seconds 
+  done
+  running pw2wan:  10:24:26 of 20-09-2022...
+    mpirun -np 8 /home/babby/qe71/qe71_fixepiq/bin/pw2wannier90.x  -nk 1 -nd 1 -nb 1 -nt 1 < graphene.pw2wan.in > graphene.pw2wan.out
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf_wann
+ done
+    Time required:	 0   minutes and 2 seconds 
+  done
+  running wan:  10:24:28 of 20-09-2022...
+    /home/babby/wannier3.1/wannier90.x graphene.win
+    tmp_dir = /home/babby/epiq_tutorial_test//tutorials/graphene/results/wannier
+ done
+    Time required:	 0   minutes and 0 seconds 
+  done

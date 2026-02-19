@@ -1,0 +1,23 @@
+#===================
+# g95
+#===================
+
+# open mp
+MPF90         =  mpif90
+F90           = gfortran-9.1.0
+
+
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+                                                                          
+                                                            
+LIBDIR = /usr/local/lib
+LIBS = -L$(LIBDIR)  -llapack -lblas
+
+#========
+# OPTIONS
+#========
+FGDB= -C -O2 -ffree-line-length-none -fbacktrace 
+FCOPTS = $(FGDB) 
+LDOPTS = $(FGDB) 

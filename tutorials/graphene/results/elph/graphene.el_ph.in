@@ -1,0 +1,21 @@
+EL_PH of graphene
+&INPUTPH
+          outdir = '/home/babby/epiq_tutorial_test//tutorials/graphene/results/elph',
+          prefix = 'graphene' ,
+          tr2_ph = 1.0d-13,
+       !verbosity = 'high' ,
+          fildyn = 'dynq',
+          fildrho = 'drho',
+        fildvscf = 'dvscf',
+           trans = .false.,
+           epsil = .false.,
+             zeu = .false.,
+           ldisp = .true.,
+ electron_phonon = 'Wannier',
+  dvscf_star%dir = '/home/babby/epiq_tutorial_test//tutorials/graphene/results/ph/Rotated_DVSCF',
+dvscf_star%basis = "cartesian",
+  dvscf_star%ext = 'dvscf',
+    nq1=6,nq2=6,nq3=1,
+    start_q=1, last_q=36 ,
+    elph_nbnd_min=1, elph_nbnd_max=15, 
+ /

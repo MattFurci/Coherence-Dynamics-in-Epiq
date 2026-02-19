@@ -1,0 +1,74 @@
+mv: cannot stat 'graphene.scf.in': No such file or directory
+mv: cannot stat 'graphene.scf.out': No such file or directory
+mv: cannot stat 'graphene.bands.in': No such file or directory
+mv: cannot stat 'graphene.bands.out': No such file or directory
+mv: cannot stat '/home/babby/epiq_tutorial_test//tutorials/graphene/results/nscf': No such file or directory
+mv: cannot stat 'graphene.nscf.in': No such file or directory
+mv: cannot stat 'graphene.nscf.out': No such file or directory
+cp: target '/home/babby/epiq_tutorial_test//tutorials/graphene/results/wannier': No such file or directory
+mv: cannot stat 'graphene.pw2wan.in': No such file or directory
+mv: cannot stat 'graphene.pw2wan.out': No such file or directory
+mv: cannot stat 'graphene.ph.in': No such file or directory
+mv: cannot stat 'graphene.ph.out': No such file or directory
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_DENORMAL
+find: ‘./graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_2/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_6/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_4/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_7/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_5/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_3/graphene.save’: No such file or directory
+mv: cannot stat 'graphene.el_ph.in': No such file or directory
+mv: cannot stat 'graphene.el_ph.out': No such file or directory
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+Note: The following floating-point exceptions are signalling: IEEE_OVERFLOW_FLAG IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+find: ‘./graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_35/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_18/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_30/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_2/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_6/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_17/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_26/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_20/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_33/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_15/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_19/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_25/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_28/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_29/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_10/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_13/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_21/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_27/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_16/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_31/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_24/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_4/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_36/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_7/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_9/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_23/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_34/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_11/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_5/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_3/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_14/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_22/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_8/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_32/graphene.save’: No such file or directory
+find: ‘./_ph0/graphene.q_12/graphene.save’: No such file or directory
+mv: cannot stat '/home/babby/epiq_tutorial_test//tutorials/graphene/results/log_out.txt': No such file or directory
+mv: cannot stat '/home/babby/epiq_tutorial_test//tutorials/graphene/results/log_err.txt': No such file or directory

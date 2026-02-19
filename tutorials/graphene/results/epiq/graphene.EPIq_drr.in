@@ -1,0 +1,50 @@
+&control
+    prefix='graphene',
+    calculation='resonant_raman',
+    !calculation='linewidth',
+    !read_dumped_gr=.true.,
+    ascii_G_and_H=.true.,
+    verbosity='high' !'low',
+    elphmat_dir="/home/babby/git/epiq-develop/tutorials/graphene/results/elph",
+    diff_start_file="/home/babby/git/epiq-develop/tutorials/graphene/results/elph/scf_dfpt.2epiq.in"
+    freq_min=0,freq_max=3600,nfreq=37,
+    broad_min=0.2,broad_max=0.2,nbroad=1
+    main_drive=.true.
+    post_processing=.true.
+&end
+
+&electrons
+    nel_r=2,
+    sigma_min=0.02, sigma_max=0.2, nsigma=1,
+    ngauss=0,
+    ef_from_input=.false.,
+    commutator_file="/home/babby/git/epiq-develop/tutorials/graphene/results/elph/comm_op1.dat",
+&end
+&phonons
+    Fourier_interp_dyn=.false.,
+    read_modes=.true.,
+    write_modes=.false.,
+    nq1=6,nq2=6,nq3=1,
+    interp_mode_file='/home/babby/git/epiq-develop/tutorials/graphene/results/ph/matdyn.eig',
+    omega_max=2330,
+    omega_min=2330,
+    nom=1
+  &end
+&resonant_raman
+    factgamma=1
+    ndelta = 1,
+    delta_max=40.936
+    delta_min=40.936	
+    compute_gammak=.false.,
+    omega_raman = 2.33,
+    gw_correction=.true.,
+    raman_type='standard',!'carbon',
+&end
+
+K-POINTS
+file-tpiba
+/home/babby/git/epiq-develop/tutorials/graphene/automatic_run/k_mesh_small.dat
+
+Q-POINTS
+file-tpiba
+/home/babby/git/epiq-develop/tutorials/graphene/automatic_run/k_mesh_small.dat

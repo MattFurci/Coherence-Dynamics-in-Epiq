@@ -1,0 +1,7 @@
+test
+ &input
+        zasr='no',
+        flfrc='flfrc.d',
+        fildyn='Extr.dynsm0.100000q',
+ &end
+

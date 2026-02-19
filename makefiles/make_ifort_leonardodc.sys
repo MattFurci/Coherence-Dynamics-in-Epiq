@@ -1,0 +1,24 @@
+#===================
+# g95
+#===================
+
+# open mp
+MPF90         =  mpiifort
+F90           = ifort
+
+
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+
+
+LIBDIR = /leonardo/prod/opt/modulefiles/base/libraries/intel-onapi-mkl/2023.2.0
+LIBS = -L$(LIBDIR)  -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+
+#========
+# OPTIONS
+#========
+FGDB= -O2 -assume byterecl -traceback -no-wrap-margin  -g
+
+FCOPTS = $(FGDB)
+LDOPTS = $(FGDB)

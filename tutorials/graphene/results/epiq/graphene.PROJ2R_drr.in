@@ -1,0 +1,17 @@
+ &control
+    dump_gR=.true.,
+    prefix='graphene',
+    verbosity='high'
+    ascii_G_and_H=.true.,
+    elphmat_dir="/home/babby/git/epiq-develop/tutorials/graphene/results/elph/"
+    calculation='resonant_raman',
+    !calculation='linewidth',
+&end
+
+&electrons
+    commutator_file="/home/babby/git/epiq-develop/tutorials/graphene/results/elph/comm_op1.dat",
+&end
+&phonons
+    nq1=6,nq2=6,nq3=1,
+&end
+

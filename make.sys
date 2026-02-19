@@ -1,0 +1,21 @@
+#=======================
+# COMPILER
+#=======================
+MPF90         =  mpif90
+F90           = gfortran
+
+#=======================
+# NETLIB LAPACK and BLAS
+#=======================
+LIBS = -lblas -llapack
+
+#========
+# OPTIONS (Modified for Debugging)
+#========
+# Added: -g -fbacktrace -fcheck=all -Wall
+FCOPTS =  -ffree-line-length-none -fallow-argument-mismatch -g -fbacktrace -fcheck=all -Wall
+
+# Added: -g -fbacktrace
+LDOPTS =  -ffree-line-length-none -fallow-argument-mismatch -g -fbacktrace
+
+
